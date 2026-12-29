@@ -1,4 +1,4 @@
-import { BookOpen, Copy, Plus, UtensilsCrossed } from 'lucide-react';
+import { BookmarkPlus, BookOpen, Copy, Layers, Plus, UtensilsCrossed } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../components/ui/Button';
 import { Card, CardHeader } from '../components/ui/Card';
@@ -12,6 +12,8 @@ import { FoodRow } from '../features/food/FoodRow';
 import { NutritionSummary } from '../features/food/NutritionSummary';
 import { SavedFoodSheet } from '../features/food/SavedFoodForm';
 import { WaterCard } from '../features/water/WaterCard';
+import { ComboSheet } from '../features/food/ComboSheet';
+import { SaveComboSheet } from '../features/food/SaveComboSheet';
 import { useConfirm, useToast } from '../components/feedback/context';
 import { useSubmit } from '../hooks/useSubmit';
 import { copyFoods } from '../services/foodService';
@@ -72,6 +74,8 @@ function Diary({ date, today, setDate, onAdd, onEdit }: { date: string; today: s
   const toast = useToast();
   const confirm = useConfirm();
   const [busy, run] = useSubmit();
+  const [comboFor, setComboFor] = useState<Meal | null>(null);
+  const [saveFor, setSaveFor] = useState<Meal | null>(null);
   if (!settings || !foods || !prevFoods) return <Loading />;
   const grouped = groupByMeal(foods);
   const prevGrouped = groupByMeal(prevFoods);
@@ -103,9 +107,14 @@ function Diary({ date, today, setDate, onAdd, onEdit }: { date: string; today: s
               title={MEAL_LABELS[m]}
               subtitle={items.length ? `${fmtNum(kcal)} kcal` : '暂无记录'}
               action={
-                <button type="button" onClick={() => onAdd(m)} aria-label={`添加到${MEAL_LABELS[m]}`} className="grid size-9 place-items-center rounded-xl bg-accent/15 text-accent active:scale-95">
-                  <Plus size={18} />
-                </button>
+                <div className="flex gap-1.5">
+                  <button type="button" onClick={() => setComboFor(m)} aria-label={`给${MEAL_LABELS[m]}添加套餐`} className="flex h-9 items-center gap-1 rounded-xl bg-surface-2 px-2.5 text-xs font-medium text-white/85 active:scale-95">
+                    <Layers size={15} /> 套餐
+                  </button>
+                  <button type="button" onClick={() => onAdd(m)} aria-label={`添加到${MEAL_LABELS[m]}`} className="grid size-9 place-items-center rounded-xl bg-accent/15 text-accent active:scale-95">
+                    <Plus size={18} />
+                  </button>
+                </div>
               }
             />
             {prevGrouped[m].length > 0 && items.length === 0 && (
@@ -120,9 +129,16 @@ function Diary({ date, today, setDate, onAdd, onEdit }: { date: string; today: s
                 ))}
               </ul>
             )}
+            {items.length > 0 && (
+              <button type="button" onClick={() => setSaveFor(m)} className="mt-3 flex items-center gap-1.5 text-xs text-muted active:opacity-70">
+                <BookmarkPlus size={13} /> 存为套餐，下次一键加入
+              </button>
+            )}
           </Card>
         );
       })}
+      <ComboSheet open={comboFor !== null} onClose={() => setComboFor(null)} date={date} meal={comboFor ?? 'breakfast'} />
+      <SaveComboSheet open={saveFor !== null} onClose={() => setSaveFor(null)} meal={saveFor ?? 'dinner'} foods={saveFor ? grouped[saveFor] : []} />
     </div>
   );
 }

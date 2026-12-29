@@ -11,6 +11,8 @@ export interface PickableFood extends Nutrition {
   id?: number;
   name: string;
   serving: string;
+  /** Nutrition is per 100 g / ml (built-in items only). */
+  unit?: 'g' | 'ml';
 }
 
 interface Props {
@@ -39,7 +41,7 @@ export function FoodPicker({ saved, onPick, onBack }: Props) {
         value={tab}
         onChange={setTab}
         options={[
-          { value: 'common', label: '马来西亚常见' },
+          { value: 'common', label: '常见食物' },
           { value: 'mine', label: `我的常用${saved?.length ? ` (${saved.length})` : ''}` },
         ]}
       />
@@ -94,7 +96,7 @@ export function FoodPicker({ saved, onPick, onBack }: Props) {
 
       {tab === 'common' && (
         <p className="text-[11px] leading-relaxed text-muted">
-          数值为参考值，主要来自 SingHealth HealthXchange 营养师数据和 USDA 食物数据库；部分饮料的蛋白质/脂肪为估算。各摊位份量和做法不同，选好后可以自行修改。
+          数值为参考值，主要来自 SingHealth HealthXchange 营养师数据、USDA 食物数据库和产品标签；蛋白粉、V-Soy 无糖豆奶和部分饮料为估算，请按你买的品牌包装修改。选好后都可以自行修改。
         </p>
       )}
 

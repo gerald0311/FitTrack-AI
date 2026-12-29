@@ -15,6 +15,7 @@ beforeEach(async () => {
 async function seed() {
   await db.settings.put(withDefaults({ targetWeight: 70, heightCm: 175, age: 30, calorieTarget: 2000, proteinTarget: 140, carbTarget: 200, fatTarget: 60, sex: 'male', goal: 'lose', activityLevel: 'light', weeklyPaceKg: 0.5, waterTargetMl: 2500, weeklyPlan: [[{ id: 'a', type: 'basketball', title: '篮球', durationMin: 90, intensity: 'vigorous' }], [], [], [], [], [], []], updatedAt: 1 }));
   await db.water.add({ date: '2026-12-29', time: '09:00', ml: 250, createdAt: 1 });
+  await db.mealCombos.add({ name: '早餐', meal: 'breakfast', items: [{ name: '燕麦', serving: '100 g', unit: 'g', amount: 70, calories: 379, protein: 13.2, carbs: 67.7, fat: 6.5 }], createdAt: 1, updatedAt: 1 });
   await db.weights.add({ date: '2026-12-29', time: '07:30', weight: 75.2, createdAt: 1, updatedAt: 1 });
   await db.foods.add({ date: '2026-12-29', meal: 'breakfast', name: 'Oats', serving: '1 bowl', calories: 350, protein: 12, carbs: 60, fat: 6, createdAt: 1, updatedAt: 1 });
   await db.savedFoods.add({ name: 'Oats', serving: '1 bowl', calories: 350, protein: 12, carbs: 60, fat: 6, createdAt: 1, updatedAt: 1 });
@@ -31,7 +32,7 @@ describe('backup round trip', () => {
     const parsed = parseBackup(text);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
-    expect(parsed.counts).toEqual({ weights: 1, foods: 1, savedFoods: 1, workouts: 1, exercises: 1, water: 1, settings: true });
+    expect(parsed.counts).toEqual({ weights: 1, foods: 1, savedFoods: 1, workouts: 1, exercises: 1, water: 1, mealCombos: 1, settings: true });
 
     await deleteAllData(db);
     expect(await db.weights.count()).toBe(0);

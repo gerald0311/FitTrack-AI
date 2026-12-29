@@ -8,25 +8,46 @@ import type { Nutrition } from '../types';
  *          https://www.healthxchange.sg — the same hawker dishes are common in Malaysia.
  * - 'usda' USDA FoodData Central standard reference values.
  * - 'est'  Calories and sugar from HealthXchange; protein/fat estimated to match the calories.
+ *          (V-Soy no-sugar: estimated from the regular version minus its sugar — check the carton.)
+ * - 'label' Product label (Youmee plain noodles: 362 kcal / 100 g).
+ * - 'cofid' UK Composition of Foods (raw red rice).
+ *
+ * Items with `unit` are per 100 g / 100 ml: the form then asks for grams/ml instead of servings.
  *
  * Values are per the listed serving and are approximate: portion size and cooking vary by stall.
  * Users can adjust the numbers after picking an item.
  */
 
-export const FOOD_CATEGORIES = ['饭类', '面类', '煎饼面包', '肉类菜肴', '汤类', '小吃点心', '饮料', '基础食物'] as const;
+export const FOOD_CATEGORIES = ['健身常用', '饭类', '面类', '煎饼面包', '肉类菜肴', '汤类', '小吃点心', '饮料', '基础食物'] as const;
 export type FoodCategory = (typeof FOOD_CATEGORIES)[number];
 
 export interface CatalogFood extends Nutrition {
   name: string;
   serving: string;
   category: FoodCategory;
-  source: 'hx' | 'usda' | 'est';
+  source: 'hx' | 'usda' | 'est' | 'label' | 'cofid';
+  /** Nutrition is per 100 of this unit. */
+  unit?: 'g' | 'ml';
 }
 
 // [name, serving, kcal, protein, fat, carbs, category, source]
-type Row = [string, string, number, number, number, number, FoodCategory, CatalogFood['source']];
+type Row = [string, string, number, number, number, number, FoodCategory, CatalogFood['source'], ('g' | 'ml')?];
 
 const ROWS: Row[] = [
+  // 健身常用 (per 100 g / ml unless a serving is given)
+  ['燕麦片（干）Rolled Oats', '100 g', 379, 13.2, 6.5, 67.7, '健身常用', 'usda', 'g'],
+  ['乳清蛋白粉 Whey Protein', '1 勺 (30 g)', 120, 24, 1.5, 3, '健身常用', 'est'],
+  ['蓝莓 Blueberries', '100 g', 57, 0.7, 0.3, 14.5, '健身常用', 'usda', 'g'],
+  ['V-Soy 多谷物豆奶（无糖）Multigrain No Sugar', '100 ml', 41, 2.4, 2.8, 1.7, '健身常用', 'est', 'ml'],
+  ['红米（生）Red Rice, raw', '100 g', 356, 7, 2.9, 80, '健身常用', 'cofid', 'g'],
+  ['鸡胸肉（生，去皮）Chicken Breast, raw', '100 g', 120, 22.5, 2.6, 0, '健身常用', 'usda', 'g'],
+  ['Youmee 无油炸面（原味）Air-Dried Noodles', '1 包 (70 g)', 254, 9.8, 1.4, 53.2, '健身常用', 'label'],
+  ['三文鱼（生，养殖）Salmon, raw', '100 g', 208, 20.4, 13.4, 0, '健身常用', 'usda', 'g'],
+  ['虾仁（生）Shrimp, raw', '100 g', 85, 20.1, 0.5, 0, '健身常用', 'usda', 'g'],
+  ['鱼片（生，白肉鱼）Fish Fillet, raw', '100 g', 96, 20.1, 1.7, 0, '健身常用', 'usda', 'g'],
+  ['西兰花 Broccoli', '100 g', 34, 2.8, 0.4, 6.6, '健身常用', 'usda', 'g'],
+  ['青菜（小白菜 / 菜心）Leafy Greens', '100 g', 13, 1.5, 0.2, 2.2, '健身常用', 'usda', 'g'],
+
   // 饭类
   ['椰浆饭 Nasi Lemak', '1 包 (210 g)', 494, 13, 14, 80, '饭类', 'hx'],
   ['马来炒饭 Nasi Goreng', '1 盘 (377 g)', 742, 21, 27, 103, '饭类', 'hx'],
@@ -82,7 +103,7 @@ const ROWS: Row[] = [
   ['烤鱼块 Fish Tikka', '1 份 (99 g)', 128, 23, 4, 1, '肉类菜肴', 'hx'],
   ['咖喱羊肉（含马铃薯）Mutton Curry', '1 份 (191 g)', 284, 34, 12, 9, '肉类菜肴', 'hx'],
   ['咖喱鹰嘴豆 Chickpea Curry', '1 份 (253 g)', 305, 18, 15, 23, '肉类菜肴', 'hx'],
-  ['鸡胸肉（熟，去皮）Chicken Breast', '100 g', 165, 31, 3.6, 0, '肉类菜肴', 'usda'],
+  ['鸡胸肉（熟，去皮）Chicken Breast, cooked', '100 g', 165, 31, 3.6, 0, '肉类菜肴', 'usda', 'g'],
 
   // 汤类
   ['羊骨汤 Sup Tulang', '1 碗 (934 g)', 211, 20, 9, 13, '汤类', 'hx'],
@@ -114,7 +135,7 @@ const ROWS: Row[] = [
   ['苹果 Apple', '1 个 (182 g)', 95, 0.5, 0.3, 25, '基础食物', 'usda'],
 ];
 
-export const FOOD_CATALOG: CatalogFood[] = ROWS.map(([name, serving, calories, protein, fat, carbs, category, source]) => ({
+export const FOOD_CATALOG: CatalogFood[] = ROWS.map(([name, serving, calories, protein, fat, carbs, category, source, unit]) => ({
   name,
   serving,
   calories,
@@ -123,4 +144,7 @@ export const FOOD_CATALOG: CatalogFood[] = ROWS.map(([name, serving, calories, p
   carbs,
   category,
   source,
+  ...(unit ? { unit } : {}),
 }));
+
+export const findCatalogFood = (name: string) => FOOD_CATALOG.find((f) => f.name === name);

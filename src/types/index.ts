@@ -116,6 +116,24 @@ export interface WorkoutExercise {
   notes: string;
 }
 
+/** One food inside a meal combo. Nutrition is per serving, or per 100 g/ml when `unit` is set. */
+export interface ComboItem extends Nutrition {
+  name: string;
+  serving: string;
+  unit?: 'g' | 'ml';
+  /** Default amount: grams/ml when `unit` is set, otherwise servings. */
+  amount: number;
+}
+
+export interface MealCombo {
+  id?: number;
+  name: string;
+  meal: Meal | null;
+  items: ComboItem[];
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface BackupFile {
   app: 'FitTrack AI';
   schemaVersion: 1 | 2;
@@ -128,5 +146,6 @@ export interface BackupFile {
     workouts: WorkoutRecord[];
     exercises: WorkoutExercise[];
     water: WaterRecord[];
+    mealCombos: MealCombo[];
   };
 }

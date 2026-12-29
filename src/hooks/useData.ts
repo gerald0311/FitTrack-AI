@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/database';
 import { withDefaults } from '../services/settingsService';
-import type { FoodRecord, ISODate, SavedFood, UserSettings, WaterRecord, WeightRecord, WorkoutExercise, WorkoutRecord } from '../types';
+import type { FoodRecord, ISODate, MealCombo, SavedFood, UserSettings, WaterRecord, WeightRecord, WorkoutExercise, WorkoutRecord } from '../types';
 import { sortWeights } from '../utils/stats';
 
 /**
@@ -69,4 +69,8 @@ export function useWaterOn(date: ISODate): WaterRecord[] | undefined {
 
 export function useWaterBetween(from: ISODate, to: ISODate): WaterRecord[] | undefined {
   return useLiveQuery(() => db.water.where('date').between(from, to, true, true).toArray(), [from, to]);
+}
+
+export function useMealCombos(): MealCombo[] | undefined {
+  return useLiveQuery(async () => (await db.mealCombos.toArray()).sort((a, b) => b.updatedAt - a.updatedAt), []);
 }

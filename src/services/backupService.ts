@@ -117,6 +117,29 @@ const waterSchema = z.object({
   createdAt: ts,
 });
 
+const comboSchema = z.object({
+  id,
+  name: z.string().min(1).max(60),
+  meal: z.enum(MEALS).nullable(),
+  items: z
+    .array(
+      z.object({
+        name: z.string().min(1).max(120),
+        serving: z.string().max(60),
+        unit: z.enum(['g', 'ml']).optional(),
+        amount: z.number().positive().max(5000),
+        calories: kcal,
+        protein: macro,
+        carbs: macro,
+        fat: macro,
+      }),
+    )
+    .min(1)
+    .max(30),
+  createdAt: ts,
+  updatedAt: ts,
+});
+
 export const backupSchema = z.object({
   app: z.literal('FitTrack AI'),
   schemaVersion: z.union([z.literal(1), z.literal(2)]),
@@ -129,6 +152,7 @@ export const backupSchema = z.object({
     workouts: z.array(workoutSchema),
     exercises: z.array(exerciseSchema),
     water: z.array(waterSchema).default([]),
+    mealCombos: z.array(comboSchema).default([]),
   }),
 });
 
@@ -139,6 +163,7 @@ export interface BackupCounts {
   workouts: number;
   exercises: number;
   water: number;
+  mealCombos: number;
   settings: boolean;
 }
 
@@ -168,7 +193,7 @@ export function parseBackup(text: string): ParseResult {
     return { ok: false, error: `备份文件无效${where ? `（位置：${where}）` : ''}：${issue.message}` };
   }
   const { data } = res.data;
-  for (const [name, list] of Object.entries({ weights: data.weights, foods: data.foods, savedFoods: data.savedFoods, workouts: data.workouts, exercises: data.exercises, water: data.water })) {
+  for (const [name, list] of Object.entries({ weights: data.weights, foods: data.foods, savedFoods: data.savedFoods, workouts: data.workouts, exercises: data.exercises, water: data.water, mealCombos: data.mealCombos })) {
     const err = uniqueIds(list, name);
     if (err) return { ok: false, error: err };
   }
@@ -186,13 +211,14 @@ export function parseBackup(text: string): ParseResult {
       workouts: data.workouts.length,
       exercises: data.exercises.length,
       water: data.water.length,
+      mealCombos: data.mealCombos.length,
       settings: data.settings.length > 0,
     },
   };
 }
 
 export async function buildBackup(database: FitTrackDB = db): Promise<BackupFile> {
-  return database.transaction('r', [database.settings, database.weights, database.foods, database.savedFoods, database.workouts, database.exercises, database.water], async () => ({
+  return database.transaction('r', [database.settings, database.weights, database.foods, database.savedFoods, database.workouts, database.exercises, database.water, database.mealCombos], async () => ({
     app: 'FitTrack AI' as const,
     schemaVersion: 2 as const,
     exportedAt: new Date().toISOString(),
@@ -204,13 +230,14 @@ export async function buildBackup(database: FitTrackDB = db): Promise<BackupFile
       workouts: await database.workouts.toArray(),
       exercises: await database.exercises.toArray(),
       water: await database.water.toArray(),
+      mealCombos: await database.mealCombos.toArray(),
     },
   }));
 }
 
 /** Replace ALL local data with the backup contents, atomically. */
 export async function restoreBackup(backup: BackupFile, database: FitTrackDB = db): Promise<void> {
-  const tables = [database.settings, database.weights, database.foods, database.savedFoods, database.workouts, database.exercises, database.water];
+  const tables = [database.settings, database.weights, database.foods, database.savedFoods, database.workouts, database.exercises, database.water, database.mealCombos];
   await database.transaction('rw', tables, async () => {
     await Promise.all(tables.map((t) => t.clear()));
     const d = backup.data;
@@ -221,11 +248,12 @@ export async function restoreBackup(backup: BackupFile, database: FitTrackDB = d
     await database.workouts.bulkAdd(d.workouts);
     await database.exercises.bulkAdd(d.exercises);
     await database.water.bulkAdd(d.water ?? []);
+    await database.mealCombos.bulkAdd(d.mealCombos ?? []);
   });
 }
 
 export async function deleteAllData(database: FitTrackDB = db): Promise<void> {
-  const tables = [database.settings, database.weights, database.foods, database.savedFoods, database.workouts, database.exercises, database.water];
+  const tables = [database.settings, database.weights, database.foods, database.savedFoods, database.workouts, database.exercises, database.water, database.mealCombos];
   await database.transaction('rw', tables, async () => {
     await Promise.all(tables.map((t) => t.clear()));
   });

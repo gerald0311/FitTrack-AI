@@ -12,6 +12,7 @@ import { nowTime, todayISO } from '../../utils/date';
 import { MEAL_LABELS, suggestMeal } from '../../utils/labels';
 import { checkDate, checkText, hasErrors } from '../../utils/validation';
 import { FoodPicker, type PickableFood } from './FoodPicker';
+import { defaultAmount, maxAmount, portion } from '../../utils/portion';
 import { emptyNutritionText, NutritionFields, type NutritionText } from './NutritionFields';
 import { nutritionToText, parseNutrition } from './parseNutrition';
 
@@ -48,23 +49,24 @@ function FoodFormBody({ record, defaultDate, defaultMeal, onDone }: { record: Fo
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
 
   const applyQty = (food: PickableFood, q: number) => {
-    const r1 = (n: number) => String(Math.round(n * q * 10) / 10);
-    setNut({ calories: String(Math.round(food.calories * q)), protein: r1(food.protein), carbs: r1(food.carbs), fat: r1(food.fat) });
-    setServing(q === 1 ? food.serving : `${q} × ${food.serving || '份'}`);
+    const p = portion(food, q);
+    setNut(nutritionToText(p.nutrition));
+    setServing(p.serving);
   };
 
   const pick = (food: PickableFood) => {
     setBase(food);
-    setQty('1');
+    const q = defaultAmount(food);
+    setQty(String(q));
     setName(food.name);
-    applyQty(food, 1);
+    applyQty(food, q);
     setPicker(false);
   };
 
   const changeQty = (v: string) => {
     setQty(v);
     const q = Number(v.replace(',', '.'));
-    if (base && Number.isFinite(q) && q > 0 && q <= 50) applyQty(base, q);
+    if (base && Number.isFinite(q) && q > 0 && q <= maxAmount(base)) applyQty(base, q);
   };
 
   const submit = (e: FormEvent) => {
@@ -129,8 +131,9 @@ function FoodFormBody({ record, defaultDate, defaultMeal, onDone }: { record: Fo
             已选择：<span className="font-medium">{base.name}</span>
           </p>
           <label className="flex items-center gap-2 text-sm text-muted">
-            ×
-            <input inputMode="decimal" value={qty} onChange={(e) => changeQty(e.target.value)} aria-label="份数" className="h-9 w-16 rounded-xl border border-line bg-surface-2 px-2 text-center text-white outline-none" />
+            {!base.unit && '×'}
+            <input inputMode="decimal" value={qty} onChange={(e) => changeQty(e.target.value)} aria-label={base.unit ? (base.unit === 'ml' ? '毫升' : '克数') : '份数'} className="h-9 w-16 rounded-xl border border-line bg-surface-2 px-2 text-center text-white outline-none" />
+            {base.unit && base.unit}
           </label>
         </div>
       )}
