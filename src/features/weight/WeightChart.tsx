@@ -1,10 +1,10 @@
-import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { ISODate } from '../../types';
 import { formatShortDate } from '../../utils/date';
 import { fmtNum } from '../../utils/format';
 
 interface Props {
-  data: { date: ISODate; weight: number }[];
+  data: { date: ISODate; weight: number; avg?: number }[];
   target?: number | null;
   height?: number;
   compact?: boolean;
@@ -21,7 +21,7 @@ export function WeightChart({ data, target, height = 220, compact }: Props) {
   return (
     <div style={{ height }} className="-mx-2">
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 8, right: compact ? 4 : 12, bottom: 0, left: compact ? 4 : -12 }}>
+        <ComposedChart data={data} margin={{ top: 8, right: compact ? 4 : 12, bottom: 0, left: compact ? 4 : -12 }}>
           <defs>
             <linearGradient id="wfill" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stopColor="#a78bfa" stopOpacity={0.35} />
@@ -45,10 +45,11 @@ export function WeightChart({ data, target, height = 220, compact }: Props) {
             contentStyle={{ background: '#1b1e26', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, fontSize: 12 }}
             labelStyle={{ color: '#8b90a0' }}
             labelFormatter={(l) => formatShortDate(String(l))}
-            formatter={(v) => [`${fmtNum(Number(v), 1)} kg`, '体重']}
+            formatter={(v, name) => [`${fmtNum(Number(v), name === 'avg' ? 2 : 1)} kg`, name === 'avg' ? '7日平均' : '体重']}
           />
           <Area type="monotone" dataKey="weight" stroke="#a78bfa" strokeWidth={2.5} fill="url(#wfill)" dot={data.length <= 31 ? { r: 3, fill: '#a78bfa', strokeWidth: 0 } : false} activeDot={{ r: 5 }} isAnimationActive={false} />
-        </AreaChart>
+          {data.some((d) => d.avg !== undefined) && <Line type="monotone" dataKey="avg" stroke="#c6f432" strokeWidth={2} dot={false} isAnimationActive={false} />}
+        </ComposedChart>
       </ResponsiveContainer>
     </div>
   );

@@ -12,7 +12,14 @@ import { WeightChart } from '../features/weight/WeightChart';
 import { WeightFormSheet } from '../features/weight/WeightForm';
 import { changeColor, toTargetText } from '../features/weight/weightText';
 import { WorkoutCard } from '../features/workout/WorkoutCard';
-import { WorkoutFormSheet } from '../features/workout/WorkoutForm';
+import { WorkoutFormSheet, type WorkoutPrefill } from '../features/workout/WorkoutForm';
+import { GoalSheet } from '../features/goal/GoalSheet';
+import { PlanCard } from '../features/plan/PlanCard';
+import { WaterCard } from '../features/water/WaterCard';
+import { forecastDate, weightTrend } from '../utils/trend';
+import { dailyWeightSeries } from '../utils/stats';
+import { GOAL_LABELS } from '../utils/energy';
+import type { UserSettings } from '../types';
 import { useExercisesByWorkout, useFoodsOn, useSettings, useWeights, useWorkouts } from '../hooks/useData';
 import { useToday } from '../hooks/useToday';
 import type { FoodRecord, WeightRecord, WorkoutRecord } from '../types';
@@ -26,7 +33,8 @@ import { weightSummary } from '../utils/stats';
 type Editing =
   | { kind: 'weight'; record: WeightRecord | null }
   | { kind: 'food'; record: FoodRecord | null }
-  | { kind: 'workout'; record: WorkoutRecord | null }
+  | { kind: 'workout'; record: WorkoutRecord | null; prefill?: WorkoutPrefill }
+  | { kind: 'goal' }
   | null;
 
 export function DashboardPage() {
@@ -61,7 +69,20 @@ export function DashboardPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          <WeightHero weights={weights} target={settings.targetWeight} onRecord={() => setEditing({ kind: 'weight', record: null })} />
+          <WeightHero weights={weights} settings={settings} today={today} onRecord={() => setEditing({ kind: 'weight', record: null })} onGoal={() => setEditing({ kind: 'goal' })} />
+
+          {!settings.goal && weights.length > 0 && (
+            <button type="button" onClick={() => setEditing({ kind: 'goal' })} className="flex w-full items-center gap-3 rounded-3xl border border-accent/25 bg-accent/[0.06] p-4 text-left active:scale-[0.99]">
+              <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-accent-gradient text-black">
+                <Target size={20} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">设定目标</span>
+                <span className="block text-xs text-muted">减重 / 维持 / 增肌，自动算出每日建议热量和蛋白质</span>
+              </span>
+              <ChevronRight size={18} className="text-muted" />
+            </button>
+          )}
 
           <div className="grid grid-cols-3 gap-2.5">
             <QuickAction icon={<Scale size={20} />} label="记录体重" onClick={() => setEditing({ kind: 'weight', record: null })} />
@@ -73,14 +94,32 @@ export function DashboardPage() {
             <CardHeader title="今日营养" subtitle={foods.length ? `已记录 ${foods.length} 项` : '还没有记录'} action={<SeeAll to="/food" />} />
             <NutritionSummary totals={sumNutrition(foods)} settings={settings} />
             {!settings.calorieTarget && (
-              <Link to="/settings" className="mt-4 flex items-center gap-2 rounded-2xl bg-surface-2 px-3.5 py-2.5 text-sm text-muted">
-                <Target size={16} className="text-accent" /> 设置每日热量和营养素目标
+              <button type="button" onClick={() => setEditing({ kind: 'goal' })} className="mt-4 flex w-full items-center gap-2 rounded-2xl bg-surface-2 px-3.5 py-2.5 text-left text-sm text-muted">
+                <Target size={16} className="text-accent" /> 设定目标，自动算出每日热量和营养素
                 <ChevronRight size={16} className="ml-auto" />
-              </Link>
+              </button>
             )}
           </Card>
 
-          <TodayWorkouts workouts={workouts.filter((w) => w.date === today)} exercises={exercises} onAdd={() => setEditing({ kind: 'workout', record: null })} onEdit={(w) => setEditing({ kind: 'workout', record: w })} />
+          <WaterCard date={today} />
+
+          <TodayWorkouts
+            workouts={workouts.filter((w) => w.date === today)}
+            exercises={exercises}
+            onAdd={() => setEditing({ kind: 'workout', record: null })}
+            onEdit={(w) => setEditing({ kind: 'workout', record: w })}
+            plan={
+              <PlanCard
+                todayOnly
+                settings={settings}
+                workouts={workouts}
+                today={today}
+                weightKg={weights.at(-1)?.weight ?? null}
+                onEdit={() => {}}
+                onLog={(it, date) => setEditing({ kind: 'workout', record: null, prefill: { date, type: it.type, title: it.title, durationMin: it.durationMin, intensity: it.intensity } })}
+              />
+            }
+          />
 
           <Card>
             <CardHeader title="最近体重" subtitle={weights.length ? `共 ${weights.length} 条记录` : undefined} action={<SeeAll to="/weight" />} />
@@ -145,8 +184,10 @@ export function DashboardPage() {
         open={editing?.kind === 'workout'}
         record={editing?.kind === 'workout' ? editing.record : null}
         exercises={editing?.kind === 'workout' && editing.record?.id !== undefined ? exercises?.get(editing.record.id) : undefined}
+        prefill={editing?.kind === 'workout' ? editing.prefill : null}
         onClose={close}
       />
+      <GoalSheet open={editing?.kind === 'goal'} onClose={close} />
     </>
   );
 }
@@ -168,7 +209,10 @@ function QuickAction({ icon, label, onClick }: { icon: React.ReactNode; label: s
   );
 }
 
-function WeightHero({ weights, target, onRecord }: { weights: WeightRecord[]; target: number | null; onRecord: () => void }) {
+function WeightHero({ weights, settings, today, onRecord, onGoal }: { weights: WeightRecord[]; settings: UserSettings; today: string; onRecord: () => void; onGoal: () => void }) {
+  const target = settings.targetWeight;
+  const trend = weightTrend(dailyWeightSeries(weights, null, today), today);
+  const eta = trend && target ? forecastDate(trend, target, today) : null;
   const { latest, changeFromPrevious } = weightSummary(weights);
   if (!latest) {
     return (
@@ -206,7 +250,7 @@ function WeightHero({ weights, target, onRecord }: { weights: WeightRecord[]; ta
       <div className="mt-4 grid grid-cols-2 gap-2.5">
         <div className="rounded-2xl bg-white/[0.04] px-3.5 py-2.5">
           <p className="text-[11px] text-muted">目标</p>
-          {target ? <p className="font-semibold tabular">{fmtNum(target, 1)} kg</p> : <Link to="/settings" className="text-sm font-medium text-accent">设置目标</Link>}
+          {target ? <p className="font-semibold tabular">{fmtNum(target, 1)} kg</p> : <button type="button" onClick={onGoal} className="text-sm font-medium text-accent">设定目标</button>}
         </div>
         <div className="rounded-2xl bg-white/[0.04] px-3.5 py-2.5">
           <p className="text-[11px] text-muted">距离目标</p>
@@ -215,18 +259,28 @@ function WeightHero({ weights, target, onRecord }: { weights: WeightRecord[]; ta
       </div>
       <p className="mt-3 text-[11px] text-muted">
         最近记录：{formatDateSmart(latest.date)} {latest.time}
+        {settings.goal && <> · 目标：{GOAL_LABELS[settings.goal]}</>}
       </p>
+      {trend && (
+        <p className="mt-1 text-[11px] text-muted">
+          最近趋势 {fmtSigned(trend.perWeek, 2)} kg/周{eta ? <span className="text-accent"> · 预计 {formatDateSmart(eta, today)} 达标</span> : target ? ' · 目前还没有朝目标前进' : ''}
+        </p>
+      )}
+      <button type="button" onClick={onGoal} className="mt-2 text-xs font-medium text-accent">
+        {settings.goal ? '调整目标' : '设定目标'} →
+      </button>
     </Card>
   );
 }
 
-function TodayWorkouts({ workouts, exercises, onAdd, onEdit }: { workouts: WorkoutRecord[]; exercises: Map<number, import('../types').WorkoutExercise[]>; onAdd: () => void; onEdit: (w: WorkoutRecord) => void }) {
+function TodayWorkouts({ workouts, exercises, onAdd, onEdit, plan }: { workouts: WorkoutRecord[]; exercises: Map<number, import('../types').WorkoutExercise[]>; onAdd: () => void; onEdit: (w: WorkoutRecord) => void; plan: React.ReactNode }) {
   const minutes = workouts.reduce((a, w) => a + w.durationMin, 0);
   const withKcal = workouts.filter((w) => w.caloriesBurned !== null);
   const kcal = withKcal.reduce((a, w) => a + (w.caloriesBurned ?? 0), 0);
   return (
     <Card>
       <CardHeader title="今日运动" action={<SeeAll to="/workout" />} />
+      {plan}
       {workouts.length === 0 ? (
         <EmptyState
           compact

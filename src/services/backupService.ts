@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { zhCN } from 'zod/locales';
 import { db, type FitTrackDB } from '../db/database';
 import { MEALS, WORKOUT_TYPES, type BackupFile } from '../types';
+
+const intensity = z.enum(['light', 'moderate', 'vigorous']);
 import { isISODate, isTimeHM, todayISO } from '../utils/date';
 import { LIMITS } from '../utils/validation';
 
@@ -26,6 +28,27 @@ const settingsSchema = z.object({
   carbTarget: nullableNum(LIMITS.macro.min, LIMITS.macro.max),
   fatTarget: nullableNum(LIMITS.macro.min, LIMITS.macro.max),
   weightUnit: z.literal('kg'),
+  // Added in v0.4 — optional so older backups still import.
+  sex: z.enum(['male', 'female']).nullable().optional(),
+  goal: z.enum(['lose', 'maintain', 'gain']).nullable().optional(),
+  activityLevel: z.enum(['sedentary', 'light', 'moderate', 'active']).nullable().optional(),
+  weeklyPaceKg: nullableNum(0, 2).optional(),
+  waterTargetMl: nullableNum(0, 10000).optional(),
+  weeklyPlan: z
+    .array(
+      z.array(
+        z.object({
+          id: z.string().max(40),
+          type: z.enum(WORKOUT_TYPES),
+          title: z.string().max(120),
+          durationMin: z.number().int().min(1).max(1440),
+          intensity,
+        }),
+      ),
+    )
+    .length(7)
+    .nullable()
+    .optional(),
   updatedAt: ts,
 });
 
@@ -69,6 +92,7 @@ const workoutSchema = z.object({
   title: z.string().max(120),
   durationMin: z.number().int().min(LIMITS.duration.min).max(LIMITS.duration.max),
   caloriesBurned: nullableNum(LIMITS.burned.min, LIMITS.burned.max),
+  intensity: intensity.optional(),
   notes: z.string().max(2000),
   createdAt: ts,
   updatedAt: ts,
@@ -85,9 +109,17 @@ const exerciseSchema = z.object({
   notes: z.string().max(500),
 });
 
+const waterSchema = z.object({
+  id,
+  date: isoDate,
+  time,
+  ml: z.number().int().min(1).max(5000),
+  createdAt: ts,
+});
+
 export const backupSchema = z.object({
   app: z.literal('FitTrack AI'),
-  schemaVersion: z.literal(1),
+  schemaVersion: z.union([z.literal(1), z.literal(2)]),
   exportedAt: z.string(),
   data: z.object({
     settings: z.array(settingsSchema).max(1),
@@ -96,6 +128,7 @@ export const backupSchema = z.object({
     savedFoods: z.array(savedFoodSchema),
     workouts: z.array(workoutSchema),
     exercises: z.array(exerciseSchema),
+    water: z.array(waterSchema).default([]),
   }),
 });
 
@@ -105,6 +138,7 @@ export interface BackupCounts {
   savedFoods: number;
   workouts: number;
   exercises: number;
+  water: number;
   settings: boolean;
 }
 
@@ -134,7 +168,7 @@ export function parseBackup(text: string): ParseResult {
     return { ok: false, error: `备份文件无效${where ? `（位置：${where}）` : ''}：${issue.message}` };
   }
   const { data } = res.data;
-  for (const [name, list] of Object.entries({ weights: data.weights, foods: data.foods, savedFoods: data.savedFoods, workouts: data.workouts, exercises: data.exercises })) {
+  for (const [name, list] of Object.entries({ weights: data.weights, foods: data.foods, savedFoods: data.savedFoods, workouts: data.workouts, exercises: data.exercises, water: data.water })) {
     const err = uniqueIds(list, name);
     if (err) return { ok: false, error: err };
   }
@@ -151,15 +185,16 @@ export function parseBackup(text: string): ParseResult {
       savedFoods: data.savedFoods.length,
       workouts: data.workouts.length,
       exercises: data.exercises.length,
+      water: data.water.length,
       settings: data.settings.length > 0,
     },
   };
 }
 
 export async function buildBackup(database: FitTrackDB = db): Promise<BackupFile> {
-  return database.transaction('r', [database.settings, database.weights, database.foods, database.savedFoods, database.workouts, database.exercises], async () => ({
+  return database.transaction('r', [database.settings, database.weights, database.foods, database.savedFoods, database.workouts, database.exercises, database.water], async () => ({
     app: 'FitTrack AI' as const,
-    schemaVersion: 1 as const,
+    schemaVersion: 2 as const,
     exportedAt: new Date().toISOString(),
     data: {
       settings: await database.settings.toArray(),
@@ -168,13 +203,14 @@ export async function buildBackup(database: FitTrackDB = db): Promise<BackupFile
       savedFoods: await database.savedFoods.toArray(),
       workouts: await database.workouts.toArray(),
       exercises: await database.exercises.toArray(),
+      water: await database.water.toArray(),
     },
   }));
 }
 
 /** Replace ALL local data with the backup contents, atomically. */
 export async function restoreBackup(backup: BackupFile, database: FitTrackDB = db): Promise<void> {
-  const tables = [database.settings, database.weights, database.foods, database.savedFoods, database.workouts, database.exercises];
+  const tables = [database.settings, database.weights, database.foods, database.savedFoods, database.workouts, database.exercises, database.water];
   await database.transaction('rw', tables, async () => {
     await Promise.all(tables.map((t) => t.clear()));
     const d = backup.data;
@@ -184,11 +220,12 @@ export async function restoreBackup(backup: BackupFile, database: FitTrackDB = d
     await database.savedFoods.bulkAdd(d.savedFoods);
     await database.workouts.bulkAdd(d.workouts);
     await database.exercises.bulkAdd(d.exercises);
+    await database.water.bulkAdd(d.water ?? []);
   });
 }
 
 export async function deleteAllData(database: FitTrackDB = db): Promise<void> {
-  const tables = [database.settings, database.weights, database.foods, database.savedFoods, database.workouts, database.exercises];
+  const tables = [database.settings, database.weights, database.foods, database.savedFoods, database.workouts, database.exercises, database.water];
   await database.transaction('rw', tables, async () => {
     await Promise.all(tables.map((t) => t.clear()));
   });

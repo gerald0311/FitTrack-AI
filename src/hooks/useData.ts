@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/database';
-import { DEFAULT_SETTINGS } from '../services/settingsService';
-import type { FoodRecord, ISODate, SavedFood, UserSettings, WeightRecord, WorkoutExercise, WorkoutRecord } from '../types';
+import { withDefaults } from '../services/settingsService';
+import type { FoodRecord, ISODate, SavedFood, UserSettings, WaterRecord, WeightRecord, WorkoutExercise, WorkoutRecord } from '../types';
 import { sortWeights } from '../utils/stats';
 
 /**
@@ -11,7 +11,7 @@ import { sortWeights } from '../utils/stats';
  */
 
 export function useSettings(): UserSettings | undefined {
-  return useLiveQuery(async () => (await db.settings.get('default')) ?? DEFAULT_SETTINGS, []);
+  return useLiveQuery(async () => withDefaults(await db.settings.get('default')), []);
 }
 
 export function useWeights(): WeightRecord[] | undefined {
@@ -59,5 +59,14 @@ export function useRecordCounts() {
     savedFoods: await db.savedFoods.count(),
     workouts: await db.workouts.count(),
     exercises: await db.exercises.count(),
+    water: await db.water.count(),
   }), []);
+}
+
+export function useWaterOn(date: ISODate): WaterRecord[] | undefined {
+  return useLiveQuery(async () => (await db.water.where('date').equals(date).toArray()).sort((a, b) => a.createdAt - b.createdAt), [date]);
+}
+
+export function useWaterBetween(from: ISODate, to: ISODate): WaterRecord[] | undefined {
+  return useLiveQuery(() => db.water.where('date').between(from, to, true, true).toArray(), [from, to]);
 }

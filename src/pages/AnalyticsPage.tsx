@@ -8,7 +8,8 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { Segmented } from '../components/ui/Segmented';
 import { MACROS } from '../features/food/NutritionSummary';
 import { WeightChart } from '../features/weight/WeightChart';
-import { useFoodsBetween, useSettings, useWeights, useWorkouts } from '../hooks/useData';
+import { useExercisesByWorkout, useFoodsBetween, useSettings, useWaterBetween, useWeights, useWorkouts } from '../hooks/useData';
+import { ExerciseProgress } from '../features/workout/ExerciseProgress';
 import { useToday } from '../hooks/useToday';
 
 import { addDays, diffDays, formatMonth, formatShortDate, isISODate, startOfMonth } from '../utils/date';
@@ -55,6 +56,8 @@ export function AnalyticsPage() {
   const weights = useWeights();
   const workouts = useWorkouts();
   const foods = useFoodsBetween(summaryFrom, today > to ? today : to);
+  const water = useWaterBetween(from, to);
+  const exercisesByWorkout = useExercisesByWorkout();
 
   const data = useMemo(() => {
     if (!weights || !workouts || !foods) return null;
@@ -71,9 +74,11 @@ export function AnalyticsPage() {
   }, [weights, workouts, foods, from, to, today]);
 
   const header = <PageHeader title="分析" subtitle="我的进度" />;
-  if (!data || !settings) return <>{header}<Loading /></>;
+  if (!data || !settings || !water || !exercisesByWorkout) return <>{header}<Loading /></>;
 
   const span = diffDays(to, from) + 1;
+  const waterTotal = water.reduce((a, w) => a + w.ml, 0);
+  const waterDays = new Set(water.map((w) => w.date)).size;
   const { nutrition: n, workouts: w } = data;
   const calorieChart = data.days.map((d) => ({ date: d.date, calories: d.entries ? d.calories : null }));
 
@@ -132,6 +137,11 @@ export function AnalyticsPage() {
                   </div>
                 ))}
               </div>
+              {waterDays > 0 && (
+                <p className="mt-2 text-xs text-muted">
+                  日均喝水 <span className="font-semibold text-white tabular">{fmtNum(waterTotal / waterDays)} ml</span>（{waterDays} 天有记录{settings.waterTargetMl ? ` · 目标 ${fmtNum(settings.waterTargetMl)} ml` : ''}）
+                </p>
+              )}
               <div className="-mx-2 mt-4 h-44">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={calorieChart} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
@@ -183,6 +193,8 @@ export function AnalyticsPage() {
             </>
           )}
         </Card>
+
+        <ExerciseProgress workouts={workouts!} exercises={exercisesByWorkout} />
 
         <Card>
           <CardHeader title="周期汇总" icon={<Table2 size={16} />} />

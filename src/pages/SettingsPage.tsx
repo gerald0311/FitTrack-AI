@@ -16,6 +16,9 @@ import type { UserSettings } from '../types';
 import { nowTime, todayISO } from '../utils/date';
 import { fmtNum } from '../utils/format';
 import { weightSummary } from '../utils/stats';
+import { GoalSheet } from '../features/goal/GoalSheet';
+import { GOAL_LABELS, ACTIVITY_FACTORS } from '../utils/energy';
+import { Target } from 'lucide-react';
 import { checkNumber, hasErrors, LIMITS } from '../utils/validation';
 
 export function SettingsPage() {
@@ -36,6 +39,7 @@ export function SettingsPage() {
         <Loading />
       ) : (
         <div className="space-y-4">
+          <GoalCard settings={settings} />
           <ProfileForm key={settings.updatedAt} settings={settings} latestWeight={weightSummary(weights).latest?.weight ?? null} />
           <DataCard />
           <InstallCard />
@@ -60,6 +64,7 @@ function ProfileForm({ settings, latestWeight }: { settings: UserSettings; lates
     proteinTarget: str(settings.proteinTarget),
     carbTarget: str(settings.carbTarget),
     fatTarget: str(settings.fatTarget),
+    waterTargetMl: str(settings.waterTargetMl),
   });
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF((s) => ({ ...s, [k]: e.target.value }));
@@ -86,13 +91,14 @@ function ProfileForm({ settings, latestWeight }: { settings: UserSettings; lates
     const [p, pE] = checkNumber(f.proteinTarget, { label: '蛋白质目标', ...LIMITS.macro });
     const [c, cE] = checkNumber(f.carbTarget, { label: '碳水目标', ...LIMITS.macro });
     const [fat, fE] = checkNumber(f.fatTarget, { label: '脂肪目标', ...LIMITS.macro });
-    const errs = { currentWeight: cwE, targetWeight: twE, heightCm: hE, age: aE, calorieTarget: kE, proteinTarget: pE, carbTarget: cE, fatTarget: fE };
+    const [water, wE] = checkNumber(f.waterTargetMl, { label: '喝水目标', integer: true, min: 0, max: 10000 });
+    const errs = { currentWeight: cwE, targetWeight: twE, heightCm: hE, age: aE, calorieTarget: kE, proteinTarget: pE, carbTarget: cE, fatTarget: fE, waterTargetMl: wE };
     setErrors(errs);
     if (hasErrors(errs)) return;
     void run(async () => {
       try {
         const r1 = (n: number | null) => (n === null ? null : Math.round(n * 10) / 10);
-        await saveSettings({ targetWeight: r1(tw), heightCm: r1(h), age, calorieTarget: kcal, proteinTarget: r1(p), carbTarget: r1(c), fatTarget: r1(fat) });
+        await saveSettings({ targetWeight: r1(tw), heightCm: r1(h), age, calorieTarget: kcal, proteinTarget: r1(p), carbTarget: r1(c), fatTarget: r1(fat), waterTargetMl: water });
         let msg = '设置已保存';
         if (cw !== null && (latestWeight === null || Math.abs(cw - latestWeight) >= 0.01)) {
           await addWeight({ weight: Math.round(cw * 100) / 100, date: todayISO(), time: nowTime(), note: '在设置中更新' });
@@ -127,6 +133,7 @@ function ProfileForm({ settings, latestWeight }: { settings: UserSettings; lates
           <NumberField label="碳水" suffix="g" value={f.carbTarget} onChange={set('carbTarget')} error={errors.carbTarget} placeholder="—" />
           <NumberField label="脂肪" suffix="g" value={f.fatTarget} onChange={set('fatTarget')} error={errors.fatTarget} placeholder="—" />
         </div>
+        <NumberField label="喝水" className="mt-3" suffix="ml" integer value={f.waterTargetMl} onChange={set('waterTargetMl')} error={errors.waterTargetMl} placeholder="例如 2500" />
         {macroKcal > 0 && <p className="mt-2 text-[11px] text-muted">三大营养素目标约合 {fmtNum(macroKcal)} kcal（每克 4/4/9 kcal）。</p>}
       </Card>
       <Button type="submit" variant="primary" size="lg" block loading={busy}>
@@ -274,6 +281,29 @@ function AboutCard() {
       <p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted">
         <Info size={12} /> 持久存储：{persisted === null ? '此浏览器未提供' : persisted ? '已开启' : '未开启（请定期导出备份）'} · v{__APP_VERSION__}
       </p>
+    </Card>
+  );
+}
+
+function GoalCard({ settings }: { settings: UserSettings }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Card glow>
+      <CardHeader title="目标" icon={<Target size={16} />} />
+      {settings.goal ? (
+        <p className="text-sm text-white/85">
+          {GOAL_LABELS[settings.goal]}
+          {settings.targetWeight ? ` 到 ${settings.targetWeight} kg` : ''}
+          {settings.weeklyPaceKg ? ` · 每周 ${settings.weeklyPaceKg} kg` : ''}
+          {settings.activityLevel ? ` · 日常活动${ACTIVITY_FACTORS[settings.activityLevel].label}` : ''}
+        </p>
+      ) : (
+        <p className="text-sm text-muted">还没有设定目标。设定后会根据你的身体数据算出每日建议热量、蛋白质和喝水量。</p>
+      )}
+      <Button variant="primary" className="mt-3" onClick={() => setOpen(true)}>
+        {settings.goal ? '调整目标' : '设定目标'}
+      </Button>
+      <GoalSheet open={open} onClose={() => setOpen(false)} />
     </Card>
   );
 }

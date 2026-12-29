@@ -42,3 +42,15 @@ export async function upsertSavedFoodByName(input: SavedFoodInput): Promise<numb
   }
   return addSavedFood(input);
 }
+
+/** Copy food entries (e.g. yesterday's lunch) to another date, keeping their meal. */
+export async function copyFoods(list: readonly FoodRecord[], toDate: string): Promise<number> {
+  const now = Date.now();
+  const rows = list.map((f, i) => {
+    const { id: _id, ...rest } = f;
+    void _id;
+    return { ...rest, date: toDate, createdAt: now + i, updatedAt: now + i };
+  });
+  await db.foods.bulkAdd(rows);
+  return rows.length;
+}

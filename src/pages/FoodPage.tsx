@@ -1,4 +1,4 @@
-import { BookOpen, Plus, UtensilsCrossed } from 'lucide-react';
+import { BookOpen, Copy, Plus, UtensilsCrossed } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../components/ui/Button';
 import { Card, CardHeader } from '../components/ui/Card';
@@ -11,6 +11,11 @@ import { FoodFormSheet } from '../features/food/FoodForm';
 import { FoodRow } from '../features/food/FoodRow';
 import { NutritionSummary } from '../features/food/NutritionSummary';
 import { SavedFoodSheet } from '../features/food/SavedFoodForm';
+import { WaterCard } from '../features/water/WaterCard';
+import { useConfirm, useToast } from '../components/feedback/context';
+import { useSubmit } from '../hooks/useSubmit';
+import { copyFoods } from '../services/foodService';
+import { addDays } from '../utils/date';
 import { useFoodsOn, useSavedFoods, useSettings } from '../hooks/useData';
 import { useToday } from '../hooks/useToday';
 import { MEALS, type FoodRecord, type Meal, type SavedFood } from '../types';
@@ -62,14 +67,33 @@ export function FoodPage() {
 function Diary({ date, today, setDate, onAdd, onEdit }: { date: string; today: string; setDate: (d: string) => void; onAdd: (m: Meal) => void; onEdit: (f: FoodRecord) => void }) {
   const settings = useSettings();
   const foods = useFoodsOn(date);
-  if (!settings || !foods) return <Loading />;
+  const prevDate = addDays(date, -1);
+  const prevFoods = useFoodsOn(prevDate);
+  const toast = useToast();
+  const confirm = useConfirm();
+  const [busy, run] = useSubmit();
+  if (!settings || !foods || !prevFoods) return <Loading />;
   const grouped = groupByMeal(foods);
+  const prevGrouped = groupByMeal(prevFoods);
+
+  const copyMeal = async (m: Meal) => {
+    const list = prevGrouped[m];
+    if (grouped[m].length > 0) {
+      const ok = await confirm({ title: `再加一次前一天的${MEAL_LABELS[m]}？`, message: `${MEAL_LABELS[m]}已经有记录，复制会额外加上 ${list.length} 项。`, confirmLabel: '复制' });
+      if (!ok) return;
+    }
+    await run(async () => {
+      const n = await copyFoods(list, date);
+      toast(`已复制 ${n} 项到${MEAL_LABELS[m]}`);
+    });
+  };
   return (
     <div className="space-y-4">
       <DateNav date={date} today={today} onChange={setDate} />
       <Card glow>
         <NutritionSummary totals={sumNutrition(foods)} settings={settings} />
       </Card>
+      <WaterCard date={date} />
       {MEALS.map((m) => {
         const items = grouped[m];
         const kcal = sumNutrition(items).calories;
@@ -84,6 +108,11 @@ function Diary({ date, today, setDate, onAdd, onEdit }: { date: string; today: s
                 </button>
               }
             />
+            {prevGrouped[m].length > 0 && items.length === 0 && (
+              <button type="button" disabled={busy} onClick={() => void copyMeal(m)} className="-mt-1 flex items-center gap-1.5 text-xs font-medium text-accent active:opacity-70">
+                <Copy size={13} /> 复制前一天的{MEAL_LABELS[m]}（{prevGrouped[m].length} 项 · {fmtNum(sumNutrition(prevGrouped[m]).calories)} kcal）
+              </button>
+            )}
             {items.length > 0 && (
               <ul className="-mb-2 -mt-1 divide-y divide-line">
                 {items.map((f) => (

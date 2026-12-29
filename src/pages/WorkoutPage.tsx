@@ -6,8 +6,10 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { Loading } from '../components/ui/Loading';
 import { PageHeader } from '../components/ui/PageHeader';
 import { WorkoutCard } from '../features/workout/WorkoutCard';
-import { WorkoutFormSheet } from '../features/workout/WorkoutForm';
-import { useExercisesByWorkout, useWorkouts } from '../hooks/useData';
+import { PlanCard } from '../features/plan/PlanCard';
+import { PlanSheet } from '../features/plan/PlanSheet';
+import { WorkoutFormSheet, type WorkoutPrefill } from '../features/workout/WorkoutForm';
+import { useExercisesByWorkout, useSettings, useWeights, useWorkouts } from '../hooks/useData';
 import { useToday } from '../hooks/useToday';
 import type { WorkoutRecord } from '../types';
 import { addDays, formatDateSmart, formatShortDate, startOfWeek } from '../utils/date';
@@ -20,7 +22,10 @@ export function WorkoutPage() {
   const today = useToday();
   const workouts = useWorkouts();
   const exercises = useExercisesByWorkout();
-  const [editing, setEditing] = useState<{ record: WorkoutRecord | null } | null>(null);
+  const [editing, setEditing] = useState<{ record: WorkoutRecord | null; prefill?: WorkoutPrefill } | null>(null);
+  const [planOpen, setPlanOpen] = useState(false);
+  const settings = useSettings();
+  const weights = useWeights();
   const [visibleDays, setVisibleDays] = useState(20);
 
   const byDate = useMemo(() => {
@@ -40,7 +45,7 @@ export function WorkoutPage() {
       }
     />
   );
-  if (!workouts || !exercises) return <>{header}<Loading /></>;
+  if (!workouts || !exercises || !settings || !weights) return <>{header}<Loading /></>;
 
   const weekStart = startOfWeek(today);
   const week = workoutStats(workouts, weekStart, addDays(weekStart, 6));
@@ -55,6 +60,14 @@ export function WorkoutPage() {
     <>
       {header}
       <div className="space-y-4">
+        <PlanCard
+          settings={settings}
+          workouts={workouts}
+          today={today}
+          weightKg={weights.at(-1)?.weight ?? null}
+          onEdit={() => setPlanOpen(true)}
+          onLog={(it, date) => setEditing({ record: null, prefill: { date, type: it.type, title: it.title, durationMin: it.durationMin, intensity: it.intensity } })}
+        />
         <Card glow>
           <CardHeader title="本周" subtitle={`${formatShortDate(weekStart)} – ${formatShortDate(addDays(weekStart, 6))}`} icon={<CalendarRange size={16} />} />
           <div className="mb-4 flex justify-between">
@@ -136,9 +149,11 @@ export function WorkoutPage() {
       <WorkoutFormSheet
         open={!!editing}
         record={editing?.record}
+        prefill={editing?.prefill}
         exercises={editing?.record?.id !== undefined ? exercises.get(editing.record.id) : undefined}
         onClose={() => setEditing(null)}
       />
+      <PlanSheet open={planOpen} onClose={() => setPlanOpen(false)} />
     </>
   );
 }

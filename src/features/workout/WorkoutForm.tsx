@@ -1,12 +1,18 @@
-import { ListChecks, Plus, Trash2, X } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { Calculator, Copy, ListChecks, Plus, Trash2, X } from 'lucide-react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useConfirm, useToast } from '../../components/feedback/context';
 import { Button } from '../../components/ui/Button';
 import { NumberField, TextArea, TextField } from '../../components/ui/Field';
+import { Segmented } from '../../components/ui/Segmented';
+import { useExercisesByWorkout, useWeights, useWorkouts } from '../../hooks/useData';
+import { INTENSITY_LABELS, metFor, TYPE_METS } from '../../data/metValues';
+import { estimateBurn } from '../../utils/energy';
+import { describeSession, exerciseHistory, lastAndBest } from '../../utils/exerciseHistory';
+import { formatDateSmart } from '../../utils/date';
 import { Sheet } from '../../components/ui/Sheet';
 import { useSubmit } from '../../hooks/useSubmit';
 import { addWorkout, deleteWorkout, updateWorkout, type ExerciseInput } from '../../services/workoutService';
-import { WORKOUT_TYPES, type WorkoutExercise, type WorkoutRecord, type WorkoutType } from '../../types';
+import { WORKOUT_TYPES, type Intensity, type WorkoutExercise, type WorkoutRecord, type WorkoutType } from '../../types';
 import { todayISO } from '../../utils/date';
 import { WORKOUT_LABELS } from '../../utils/labels';
 import { checkDate, checkNumber, checkText, hasErrors, LIMITS } from '../../utils/validation';
@@ -19,12 +25,22 @@ interface Props {
   onClose: () => void;
   record?: WorkoutRecord | null;
   exercises?: WorkoutExercise[];
+  /** Prefill for a new workout, e.g. from the weekly plan. */
+  prefill?: WorkoutPrefill | null;
 }
 
-export function WorkoutFormSheet({ open, onClose, record, exercises }: Props) {
+export interface WorkoutPrefill {
+  date: string;
+  type: WorkoutType;
+  title: string;
+  durationMin: number;
+  intensity: Intensity;
+}
+
+export function WorkoutFormSheet({ open, onClose, record, exercises, prefill }: Props) {
   return (
-    <Sheet open={open} onClose={onClose} title={record ? '编辑运动' : '添加运动'}>
-      {open && <WorkoutFormBody key={record?.id ?? 'new'} record={record ?? null} initialExercises={exercises ?? []} onDone={onClose} />}
+    <Sheet open={open} onClose={onClose} title={record ? '编辑运动' : prefill ? '按计划记录' : '添加运动'}>
+      {open && <WorkoutFormBody key={record?.id ?? 'new'} record={record ?? null} prefill={prefill ?? null} initialExercises={exercises ?? []} onDone={onClose} />}
     </Sheet>
   );
 }
@@ -42,14 +58,21 @@ let rowKey = 1;
 const blankRow = (): ExerciseRow => ({ key: rowKey++, name: '', sets: '', reps: '', weightKg: '', notes: '' });
 const str = (n: number | null) => (n === null ? '' : String(n));
 
-function WorkoutFormBody({ record, initialExercises, onDone }: { record: WorkoutRecord | null; initialExercises: WorkoutExercise[]; onDone: () => void }) {
+function WorkoutFormBody({ record, prefill, initialExercises, onDone }: { record: WorkoutRecord | null; prefill: WorkoutPrefill | null; initialExercises: WorkoutExercise[]; onDone: () => void }) {
   const toast = useToast();
   const confirm = useConfirm();
   const [busy, run] = useSubmit();
-  const [type, setType] = useState<WorkoutType>(record?.type ?? 'strength');
-  const [title, setTitle] = useState(record?.title ?? '');
-  const [date, setDate] = useState(record?.date ?? todayISO());
-  const [duration, setDuration] = useState(record ? String(record.durationMin) : '');
+  const [type, setType] = useState<WorkoutType>(record?.type ?? prefill?.type ?? 'strength');
+  const [title, setTitle] = useState(record?.title ?? prefill?.title ?? '');
+  const [date, setDate] = useState(record?.date ?? prefill?.date ?? todayISO());
+  const [duration, setDuration] = useState(record ? String(record.durationMin) : prefill ? String(prefill.durationMin) : '');
+  const [intensity, setIntensity] = useState<Intensity>(record?.intensity ?? prefill?.intensity ?? 'moderate');
+  const weights = useWeights();
+  const allWorkouts = useWorkouts();
+  const allExercises = useExercisesByWorkout();
+  const bodyWeight = weights?.at(-1)?.weight ?? null;
+  const history = useMemo(() => (allWorkouts && allExercises ? exerciseHistory(allWorkouts, allExercises) : null), [allWorkouts, allExercises]);
+  const lastSameType = (allWorkouts ?? []).find((w) => w.type === type && w.id !== record?.id);
   const [calories, setCalories] = useState(record?.caloriesBurned != null ? String(record.caloriesBurned) : '');
   const [notes, setNotes] = useState(record?.notes ?? '');
   const [rows, setRows] = useState<ExerciseRow[]>(() =>
@@ -102,7 +125,7 @@ function WorkoutFormBody({ record, initialExercises, onDone }: { record: Workout
     if (hasErrors(errs) || dur === null) return;
     void run(async () => {
       try {
-        const input = { date, type, title, durationMin: dur, caloriesBurned: kcal === null ? null : Math.round(kcal), notes };
+        const input = { date, type, title, durationMin: dur, caloriesBurned: kcal === null ? null : Math.round(kcal), intensity, notes };
         if (record?.id !== undefined) await updateWorkout(record.id, input, exercises);
         else await addWorkout(input, exercises);
         toast(record ? '运动已更新' : '运动已添加');
@@ -123,6 +146,24 @@ function WorkoutFormBody({ record, initialExercises, onDone }: { record: Workout
       toast('运动已删除');
       onDone();
     });
+  };
+
+  const durN = Number(duration);
+  const estimate = bodyWeight && Number.isInteger(durN) && durN > 0 ? estimateBurn(type, title, intensity, durN, bodyWeight) : null;
+  const met = metFor(type, title, intensity);
+  const applyEstimate = () => {
+    if (estimate !== null) setCalories(String(estimate));
+  };
+  const copyLast = () => {
+    if (!lastSameType) return;
+    setTitle(lastSameType.title);
+    setDuration(String(lastSameType.durationMin));
+    if (lastSameType.intensity) setIntensity(lastSameType.intensity);
+    if (lastSameType.type === 'strength' && lastSameType.id !== undefined) {
+      const ex = allExercises?.get(lastSameType.id) ?? [];
+      if (ex.length) setRows(ex.map((e) => ({ key: rowKey++, name: e.name, sets: str(e.sets), reps: str(e.reps), weightKg: str(e.weightKg), notes: '' })));
+    }
+    toast(`已复制 ${formatDateSmart(lastSameType.date)} 的记录`, 'info');
   };
 
   if (exPicker) return <ExercisePicker selected={rows.map((r) => r.name)} onToggle={toggleExercise} onDone={() => setExPicker(false)} />;
@@ -147,6 +188,12 @@ function WorkoutFormBody({ record, initialExercises, onDone }: { record: Workout
           ))}
         </div>
       </div>
+
+      {!record && lastSameType && (
+        <Button size="sm" block icon={<Copy size={15} />} onClick={copyLast}>
+          复制上次{type === 'strength' ? '健身（含动作和重量）' : WORKOUT_LABELS[type]}：{formatDateSmart(lastSameType.date)}
+        </Button>
+      )}
 
       <TextField
         label={type === 'other' ? '运动名称' : '标题（选填）'}
@@ -173,7 +220,34 @@ function WorkoutFormBody({ record, initialExercises, onDone }: { record: Workout
         <TextField label="日期" type="date" value={date} onChange={(e) => setDate(e.target.value)} error={errors.date} />
         <NumberField label="时长" suffix="分钟" integer value={duration} onChange={(e) => setDuration(e.target.value)} error={errors.duration} placeholder="45" />
       </div>
-      <NumberField label="消耗热量（选填）" suffix="kcal" value={calories} onChange={(e) => setCalories(e.target.value)} error={errors.calories} hint="不清楚可以留空，App 不会自动估算。" placeholder="—" />
+      <div>
+        <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted">强度</p>
+        <Segmented label="强度" value={intensity} onChange={setIntensity} options={(['light', 'moderate', 'vigorous'] as const).map((v) => ({ value: v, label: INTENSITY_LABELS[v] }))} />
+        {type !== 'other' && <p className="mt-1 text-[11px] text-muted">{TYPE_METS[type].note}</p>}
+      </div>
+      <div className="flex items-start gap-2">
+        <NumberField
+          className="flex-1"
+          label="消耗热量（选填）"
+          suffix="kcal"
+          value={calories}
+          onChange={(e) => setCalories(e.target.value)}
+          error={errors.calories}
+          hint={
+            estimate !== null
+              ? `估算约 ${estimate} kcal（MET ${met} × ${bodyWeight} kg × ${durN} 分钟）`
+              : !bodyWeight
+                ? '记录体重后可以估算消耗。'
+                : met === null
+                  ? '这项运动没有标准 MET 数值，请自己填写（或留空）。'
+                  : '填好时长后可以估算。'
+          }
+          placeholder="—"
+        />
+        <Button className="mt-[22px] h-12" icon={<Calculator size={16} />} onClick={applyEstimate} disabled={estimate === null}>
+          估算
+        </Button>
+      </div>
 
       {type === 'strength' && (
         <div>
@@ -188,6 +262,17 @@ function WorkoutFormBody({ record, initialExercises, onDone }: { record: Workout
                     <X size={16} />
                   </button>
                 </div>
+                {(() => {
+                  if (!history || !r.name.trim()) return null;
+                  const { last, best } = lastAndBest(history, r.name, record?.id);
+                  if (!last) return null;
+                  return (
+                    <p className="mt-1 pl-9 text-[11px] text-muted">
+                      上次 {formatDateSmart(last.date)}：{describeSession(last)}
+                      {best?.weightKg != null && <span className="text-accent"> · 最佳 {best.weightKg} kg</span>}
+                    </p>
+                  );
+                })()}
                 <div className="mt-2 grid grid-cols-3 gap-2">
                   {(
                     [

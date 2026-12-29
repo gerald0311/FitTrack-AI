@@ -3,6 +3,22 @@ export type ISODate = string;
 /** Local time, formatted HH:mm. */
 export type TimeHM = string;
 
+export type Sex = 'male' | 'female';
+export type Goal = 'lose' | 'maintain' | 'gain';
+/** Daily-life activity, NOT counting planned workouts (those are added separately). */
+export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active';
+export type Intensity = 'light' | 'moderate' | 'vigorous';
+
+export interface PlanItem {
+  id: string;
+  type: WorkoutType;
+  title: string;
+  durationMin: number;
+  intensity: Intensity;
+}
+/** Seven days, Monday first. */
+export type WeeklyPlan = PlanItem[][];
+
 export interface UserSettings {
   id: 'default';
   targetWeight: number | null;
@@ -13,7 +29,22 @@ export interface UserSettings {
   carbTarget: number | null;
   fatTarget: number | null;
   weightUnit: 'kg';
+  sex: Sex | null;
+  goal: Goal | null;
+  activityLevel: ActivityLevel | null;
+  /** Planned change in kg per week (positive number; direction comes from goal). */
+  weeklyPaceKg: number | null;
+  waterTargetMl: number | null;
+  weeklyPlan: WeeklyPlan | null;
   updatedAt: number;
+}
+
+export interface WaterRecord {
+  id?: number;
+  date: ISODate;
+  time: TimeHM;
+  ml: number;
+  createdAt: number;
 }
 
 export interface WeightRecord {
@@ -67,6 +98,8 @@ export interface WorkoutRecord {
   durationMin: number;
   /** null when the user did not enter a value — never estimated automatically. */
   caloriesBurned: number | null;
+  /** Used for calorie-burn estimates. Optional for records made before v0.4. */
+  intensity?: Intensity;
   notes: string;
   createdAt: number;
   updatedAt: number;
@@ -85,7 +118,7 @@ export interface WorkoutExercise {
 
 export interface BackupFile {
   app: 'FitTrack AI';
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
   exportedAt: string;
   data: {
     settings: UserSettings[];
@@ -94,5 +127,6 @@ export interface BackupFile {
     savedFoods: SavedFood[];
     workouts: WorkoutRecord[];
     exercises: WorkoutExercise[];
+    water: WaterRecord[];
   };
 }

@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { FitTrackDB } from '../src/db/database';
 import { buildBackup, deleteAllData, parseBackup, restoreBackup } from '../src/services/backupService';
+import { withDefaults } from '../src/services/settingsService';
 
 let db: FitTrackDB;
 let n = 0;
@@ -12,7 +13,8 @@ beforeEach(async () => {
 });
 
 async function seed() {
-  await db.settings.put({ id: 'default', targetWeight: 70, heightCm: 175, age: 30, calorieTarget: 2000, proteinTarget: 140, carbTarget: 200, fatTarget: 60, weightUnit: 'kg', updatedAt: 1 });
+  await db.settings.put(withDefaults({ targetWeight: 70, heightCm: 175, age: 30, calorieTarget: 2000, proteinTarget: 140, carbTarget: 200, fatTarget: 60, sex: 'male', goal: 'lose', activityLevel: 'light', weeklyPaceKg: 0.5, waterTargetMl: 2500, weeklyPlan: [[{ id: 'a', type: 'basketball', title: '篮球', durationMin: 90, intensity: 'vigorous' }], [], [], [], [], [], []], updatedAt: 1 }));
+  await db.water.add({ date: '2026-12-29', time: '09:00', ml: 250, createdAt: 1 });
   await db.weights.add({ date: '2026-12-29', time: '07:30', weight: 75.2, createdAt: 1, updatedAt: 1 });
   await db.foods.add({ date: '2026-12-29', meal: 'breakfast', name: 'Oats', serving: '1 bowl', calories: 350, protein: 12, carbs: 60, fat: 6, createdAt: 1, updatedAt: 1 });
   await db.savedFoods.add({ name: 'Oats', serving: '1 bowl', calories: 350, protein: 12, carbs: 60, fat: 6, createdAt: 1, updatedAt: 1 });
@@ -29,7 +31,7 @@ describe('backup round trip', () => {
     const parsed = parseBackup(text);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
-    expect(parsed.counts).toEqual({ weights: 1, foods: 1, savedFoods: 1, workouts: 1, exercises: 1, settings: true });
+    expect(parsed.counts).toEqual({ weights: 1, foods: 1, savedFoods: 1, workouts: 1, exercises: 1, water: 1, settings: true });
 
     await deleteAllData(db);
     expect(await db.weights.count()).toBe(0);
@@ -37,6 +39,28 @@ describe('backup round trip', () => {
 
     const again = await buildBackup(db);
     expect(again.data).toEqual(backup.data);
+  });
+
+  it('still accepts v0.1–v0.3 backups (schemaVersion 1, no water, old settings)', async () => {
+    const old = {
+      app: 'FitTrack AI',
+      schemaVersion: 1,
+      exportedAt: '',
+      data: {
+        settings: [{ id: 'default', targetWeight: 70, heightCm: 175, age: 30, calorieTarget: 2000, proteinTarget: 140, carbTarget: 200, fatTarget: 60, weightUnit: 'kg', updatedAt: 1 }],
+        weights: [{ id: 1, date: '2026-12-29', time: '07:00', weight: 75, createdAt: 0, updatedAt: 0 }],
+        foods: [],
+        savedFoods: [],
+        workouts: [{ id: 1, date: '2026-12-29', type: 'basketball', title: '', durationMin: 60, caloriesBurned: null, notes: '', createdAt: 0, updatedAt: 0 }],
+        exercises: [],
+      },
+    };
+    const r = parseBackup(JSON.stringify(old));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.counts.water).toBe(0);
+    await restoreBackup(r.backup, db);
+    expect(await db.weights.count()).toBe(1);
   });
 
   it('rejects invalid files without touching data', () => {

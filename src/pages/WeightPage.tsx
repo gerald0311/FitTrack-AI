@@ -16,6 +16,10 @@ import type { WeightRecord } from '../types';
 import { addDays, formatDateSmart } from '../utils/date';
 import { fmtNum, fmtSigned } from '../utils/format';
 import { bmi, dailyWeightSeries, weightSummary } from '../utils/stats';
+import { forecastDate, movingAverage, weightTrend } from '../utils/trend';
+import { plannedTargetDate } from '../utils/energy';
+import { GoalSheet } from '../features/goal/GoalSheet';
+import { TrendingDown } from 'lucide-react';
 
 type Period = '7' | '30' | '90' | 'all';
 const PERIODS = [
@@ -36,8 +40,11 @@ export function WeightPage() {
   const series = useMemo(() => {
     if (!weights) return [];
     const from = period === 'all' ? null : addDays(today, -(Number(period) - 1));
-    return dailyWeightSeries(weights, from, today);
+    // Average uses all history so the first days of the window are not distorted.
+    const all = movingAverage(dailyWeightSeries(weights, null, today));
+    return from ? all.filter((p) => p.date >= from) : all;
   }, [weights, period, today]);
+  const [goalOpen, setGoalOpen] = useState(false);
 
   const header = (
     <PageHeader
@@ -59,6 +66,9 @@ export function WeightPage() {
   const remaining = latest && target ? Math.round((latest.weight - target) * 10) / 10 : null;
   const periodChange = series.length > 1 ? series[series.length - 1].weight - series[0].weight : null;
   const newestFirst = [...weights].reverse();
+  const trend = weightTrend(dailyWeightSeries(weights, null, today), today);
+  const eta = trend && target ? forecastDate(trend, target, today) : null;
+  const planned = latest && settings.weeklyPaceKg ? plannedTargetDate(latest.weight, target, settings.weeklyPaceKg, today) : null;
 
   return (
     <>
@@ -91,6 +101,37 @@ export function WeightPage() {
             </div>
           </div>
           {!settings.heightCm && latest && <p className="mt-2 text-[11px] text-muted">在设置中填写身高即可查看 BMI。</p>}
+        </Card>
+
+        <Card>
+          <CardHeader title="进度预测" icon={<TrendingDown size={16} />} action={<button type="button" onClick={() => setGoalOpen(true)} className="text-sm text-accent">{settings.goal ? '调整目标' : '设定目标'}</button>} />
+          {!trend ? (
+            <p className="text-sm text-muted">至少需要 1 周内 3 天以上的体重记录才能算出趋势。建议每天早上起床、上完厕所后称一次。</p>
+          ) : (
+            <div className="space-y-2 text-sm">
+              <p>
+                最近 {trend.days} 天平均每周 <span className={`font-semibold tabular ${changeColor(trend.perWeek, latest?.weight, target)}`}>{fmtSigned(trend.perWeek, 2)} kg</span>
+                <span className="text-muted">（{trend.points} 次记录）</span>
+              </p>
+              {target ? (
+                eta ? (
+                  <p>
+                    按目前速度，预计 <span className="font-semibold text-accent">{formatDateSmart(eta, today)}</span> 达到 {fmtNum(target, 1)} kg
+                  </p>
+                ) : (
+                  <p className="text-muted">按目前趋势还没有朝目标前进。</p>
+                )
+              ) : (
+                <p className="text-muted">设定目标体重后可以预测达标日期。</p>
+              )}
+              {planned && settings.weeklyPaceKg && (
+                <p className="text-xs text-muted">
+                  计划速度每周 {settings.weeklyPaceKg} kg，预计 {formatDateSmart(planned, today)}
+                </p>
+              )}
+            </div>
+          )}
+          <p className="mt-2 text-[11px] text-muted">图表里的绿色线是 7 日平均，比每天的数字更能看出真实趋势（每天会因为水分上下 0.5–1 kg）。</p>
         </Card>
 
         <Card>
@@ -148,6 +189,7 @@ export function WeightPage() {
 
       <WeightFormSheet open={!!editing} record={editing?.record} suggestedWeight={latest?.weight} onClose={() => setEditing(null)} />
       <TargetSheet open={targetOpen} current={target} onClose={() => setTargetOpen(false)} />
+      <GoalSheet open={goalOpen} onClose={() => setGoalOpen(false)} />
     </>
   );
 }

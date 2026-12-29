@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { FoodRecord, SavedFood, UserSettings, WeightRecord, WorkoutExercise, WorkoutRecord } from '../types';
+import type { FoodRecord, SavedFood, UserSettings, WaterRecord, WeightRecord, WorkoutExercise, WorkoutRecord } from '../types';
 
 export class FitTrackDB extends Dexie {
   settings!: EntityTable<UserSettings, 'id'>;
@@ -8,6 +8,7 @@ export class FitTrackDB extends Dexie {
   savedFoods!: EntityTable<SavedFood, 'id'>;
   workouts!: EntityTable<WorkoutRecord, 'id'>;
   exercises!: EntityTable<WorkoutExercise, 'id'>;
+  water!: EntityTable<WaterRecord, 'id'>;
 
   constructor(name = 'fittrack-ai') {
     super(name);
@@ -19,9 +20,13 @@ export class FitTrackDB extends Dexie {
       workouts: '++id, date, type',
       exercises: '++id, workoutId',
     });
+    // v0.4: water intake log. Existing data is kept as-is.
+    this.version(2).stores({
+      water: '++id, date',
+    });
   }
 }
 
 export const db = new FitTrackDB();
 
-export const ALL_TABLES = ['settings', 'weights', 'foods', 'savedFoods', 'workouts', 'exercises'] as const;
+export const ALL_TABLES = ['settings', 'weights', 'foods', 'savedFoods', 'workouts', 'exercises', 'water'] as const;
