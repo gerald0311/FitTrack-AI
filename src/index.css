@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-bg: #0a0b0f;
+  --color-surface: #13151b;
+  --color-surface-2: #1b1e26;
+  --color-surface-3: #252934;
+  --color-line: rgb(255 255 255 / 0.07);
+  --color-muted: #8b90a0;
+  --color-accent: #c6f432;
+  --color-accent-2: #2ee6c5;
+  --color-protein: #60a5fa;
+  --color-carbs: #fbbf24;
+  --color-fat: #f472b6;
+  --color-weight: #a78bfa;
+}
+
+:root {
+  color-scheme: dark;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --nav-h: 64px;
+}
+
+html,
+body {
+  background: var(--color-bg);
+  color: #f3f4f6;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: none;
+}
+
+body {
+  min-height: 100dvh;
+}
+
+/* iOS zooms into inputs below 16px — keep form controls at 16px. */
+input,
+select,
+textarea,
+button {
+  font: inherit;
+  font-size: 16px;
+}
+
+input[type='date'],
+input[type='time'] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 48px;
+}
+input::-webkit-date-and-time-value {
+  text-align: left;
+}
+input[type='date']::-webkit-calendar-picker-indicator,
+input[type='time']::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  opacity: 0.6;
+}
+
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238b90a0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 40px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.text-gradient {
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.bg-accent-gradient {
+  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-2));
+}
+
+.card-glow {
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgb(198 244 50 / 0.10), transparent 55%),
+    radial-gradient(100% 80% at 100% 100%, rgb(46 230 197 / 0.08), transparent 60%),
+    var(--color-surface);
+}
+
+@keyframes sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+.animate-sheet-in { animation: sheet-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.animate-fade-in { animation: fade-in 200ms ease-out; }
+.animate-pop-in { animation: pop-in 180ms ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheet-in, .animate-fade-in, .animate-pop-in { animation: none; }
+}
+
+.tabular { font-variant-numeric: tabular-nums; }

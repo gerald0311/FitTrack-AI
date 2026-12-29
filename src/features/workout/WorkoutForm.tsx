@@ -1,0 +1,195 @@
+import { Plus, Trash2, X } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { useConfirm, useToast } from '../../components/feedback/context';
+import { Button } from '../../components/ui/Button';
+import { NumberField, TextArea, TextField } from '../../components/ui/Field';
+import { Sheet } from '../../components/ui/Sheet';
+import { useSubmit } from '../../hooks/useSubmit';
+import { addWorkout, deleteWorkout, updateWorkout, type ExerciseInput } from '../../services/workoutService';
+import { WORKOUT_TYPES, type WorkoutExercise, type WorkoutRecord, type WorkoutType } from '../../types';
+import { todayISO } from '../../utils/date';
+import { WORKOUT_LABELS } from '../../utils/labels';
+import { checkDate, checkNumber, checkText, hasErrors, LIMITS } from '../../utils/validation';
+import { WorkoutIcon } from './workoutIcons';
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  record?: WorkoutRecord | null;
+  exercises?: WorkoutExercise[];
+}
+
+export function WorkoutFormSheet({ open, onClose, record, exercises }: Props) {
+  return (
+    <Sheet open={open} onClose={onClose} title={record ? 'Edit workout' : 'Add workout'}>
+      {open && <WorkoutFormBody key={record?.id ?? 'new'} record={record ?? null} initialExercises={exercises ?? []} onDone={onClose} />}
+    </Sheet>
+  );
+}
+
+interface ExerciseRow {
+  key: number;
+  name: string;
+  sets: string;
+  reps: string;
+  weightKg: string;
+  notes: string;
+}
+
+let rowKey = 1;
+const blankRow = (): ExerciseRow => ({ key: rowKey++, name: '', sets: '', reps: '', weightKg: '', notes: '' });
+const str = (n: number | null) => (n === null ? '' : String(n));
+
+function WorkoutFormBody({ record, initialExercises, onDone }: { record: WorkoutRecord | null; initialExercises: WorkoutExercise[]; onDone: () => void }) {
+  const toast = useToast();
+  const confirm = useConfirm();
+  const [busy, run] = useSubmit();
+  const [type, setType] = useState<WorkoutType>(record?.type ?? 'strength');
+  const [title, setTitle] = useState(record?.title ?? '');
+  const [date, setDate] = useState(record?.date ?? todayISO());
+  const [duration, setDuration] = useState(record ? String(record.durationMin) : '');
+  const [calories, setCalories] = useState(record?.caloriesBurned != null ? String(record.caloriesBurned) : '');
+  const [notes, setNotes] = useState(record?.notes ?? '');
+  const [rows, setRows] = useState<ExerciseRow[]>(() =>
+    initialExercises.length
+      ? initialExercises.map((e) => ({ key: rowKey++, name: e.name, sets: str(e.sets), reps: str(e.reps), weightKg: str(e.weightKg), notes: e.notes }))
+      : [blankRow()],
+  );
+  const [errors, setErrors] = useState<Record<string, string | undefined>>({});
+
+  const setRow = (key: number, patch: Partial<ExerciseRow>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const [dur, durErr] = checkNumber(duration, { label: 'Duration', required: true, integer: true, ...LIMITS.duration });
+    const [kcal, kcalErr] = checkNumber(calories, { label: 'Calories', ...LIMITS.burned });
+    const errs: Record<string, string | undefined> = {
+      date: checkDate(date),
+      duration: durErr,
+      calories: kcalErr,
+      title: checkText(title, type === 'other' ? 'Activity name' : 'Title', 80, type === 'other'),
+      notes: checkText(notes, 'Notes', 1000, false),
+    };
+    const exercises: ExerciseInput[] = [];
+    if (type === 'strength') {
+      for (const r of rows) {
+        const filled = r.name.trim() || r.sets || r.reps || r.weightKg || r.notes.trim();
+        if (!filled) continue;
+        const [sets, sErr] = checkNumber(r.sets, { label: 'Sets', integer: true, ...LIMITS.sets });
+        const [reps, rErr] = checkNumber(r.reps, { label: 'Reps', integer: true, ...LIMITS.reps });
+        const [kg, kErr] = checkNumber(r.weightKg, { label: 'Weight', ...LIMITS.liftKg });
+        const nErr = checkText(r.name, 'Exercise name', 80);
+        errs[`ex-${r.key}`] = nErr ?? sErr ?? rErr ?? kErr;
+        exercises.push({ name: r.name, sets, reps, weightKg: kg, notes: r.notes });
+      }
+    }
+    setErrors(errs);
+    if (hasErrors(errs) || dur === null) return;
+    void run(async () => {
+      try {
+        const input = { date, type, title, durationMin: dur, caloriesBurned: kcal === null ? null : Math.round(kcal), notes };
+        if (record?.id !== undefined) await updateWorkout(record.id, input, exercises);
+        else await addWorkout(input, exercises);
+        toast(record ? 'Workout updated' : 'Workout added');
+        onDone();
+      } catch (err) {
+        console.error(err);
+        toast('Could not save. Please try again.', 'error');
+      }
+    });
+  };
+
+  const remove = async () => {
+    if (record?.id === undefined) return;
+    const ok = await confirm({ title: 'Delete this workout?', message: `${WORKOUT_LABELS[record.type]} on ${record.date}, including its exercises.`, confirmLabel: 'Delete', destructive: true });
+    if (!ok) return;
+    await run(async () => {
+      await deleteWorkout(record.id!);
+      toast('Workout deleted');
+      onDone();
+    });
+  };
+
+  return (
+    <form onSubmit={submit} className="space-y-4" noValidate>
+      <div>
+        <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted">Activity</p>
+        <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Workout type">
+          {WORKOUT_TYPES.map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="radio"
+              aria-checked={type === t}
+              onClick={() => setType(t)}
+              className={`flex h-16 flex-col items-center justify-center gap-1 rounded-2xl border text-[11px] font-medium transition ${type === t ? 'border-accent/50 bg-accent/10 text-accent' : 'border-line bg-surface-2 text-muted'}`}
+            >
+              <WorkoutIcon type={t} />
+              {t === 'strength' ? 'Gym' : WORKOUT_LABELS[t]}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <TextField
+        label={type === 'other' ? 'Activity name' : 'Title (optional)'}
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        error={errors.title}
+        placeholder={type === 'strength' ? 'e.g. Push day' : type === 'other' ? 'e.g. Badminton' : 'e.g. Evening session'}
+      />
+      <div className="grid grid-cols-2 gap-3">
+        <TextField label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} error={errors.date} />
+        <NumberField label="Duration" suffix="min" integer value={duration} onChange={(e) => setDuration(e.target.value)} error={errors.duration} placeholder="45" />
+      </div>
+      <NumberField label="Calories burned (optional)" suffix="kcal" value={calories} onChange={(e) => setCalories(e.target.value)} error={errors.calories} hint="Leave blank if you don't know — it won't be estimated." placeholder="—" />
+
+      {type === 'strength' && (
+        <div>
+          <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted">Exercises</p>
+          <div className="space-y-2.5">
+            {rows.map((r, i) => (
+              <div key={r.key} className={`rounded-2xl border bg-surface-2 p-3 ${errors[`ex-${r.key}`] ? 'border-rose-500/50' : 'border-line'}`}>
+                <div className="flex items-center gap-2">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-surface-3 text-xs text-muted">{i + 1}</span>
+                  <input value={r.name} onChange={(e) => setRow(r.key, { name: e.target.value })} placeholder="Exercise, e.g. Bench press" aria-label={`Exercise ${i + 1} name`} className="h-10 min-w-0 flex-1 bg-transparent outline-none placeholder:text-white/30" />
+                  <button type="button" aria-label={`Remove exercise ${i + 1}`} onClick={() => setRows((rs) => (rs.length > 1 ? rs.filter((x) => x.key !== r.key) : [blankRow()]))} className="grid size-8 place-items-center rounded-lg text-muted active:bg-surface-3">
+                    <X size={16} />
+                  </button>
+                </div>
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      ['sets', 'Sets', 'numeric'],
+                      ['reps', 'Reps', 'numeric'],
+                      ['weightKg', 'kg', 'decimal'],
+                    ] as const
+                  ).map(([k, label, mode]) => (
+                    <label key={k} className="flex h-10 items-center rounded-xl bg-surface-3 px-3">
+                      <input inputMode={mode} value={r[k]} onChange={(e) => setRow(r.key, { [k]: e.target.value })} placeholder="0" aria-label={`Exercise ${i + 1} ${label}`} className="w-full min-w-0 bg-transparent outline-none placeholder:text-white/25" />
+                      <span className="text-xs text-muted">{label}</span>
+                    </label>
+                  ))}
+                </div>
+                <input value={r.notes} onChange={(e) => setRow(r.key, { notes: e.target.value })} placeholder="Notes (optional)" aria-label={`Exercise ${i + 1} notes`} className="mt-2 h-10 w-full rounded-xl bg-surface-3 px-3 outline-none placeholder:text-white/25" />
+                {errors[`ex-${r.key}`] && <p className="mt-1.5 text-xs text-rose-300">{errors[`ex-${r.key}`]}</p>}
+              </div>
+            ))}
+          </div>
+          <Button size="sm" className="mt-2.5" icon={<Plus size={16} />} onClick={() => setRows((rs) => [...rs, blankRow()])}>
+            Add exercise
+          </Button>
+        </div>
+      )}
+
+      <TextArea label="Notes (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} error={errors.notes} placeholder="How did it go?" />
+
+      <div className="flex gap-2 pt-1">
+        {record && <Button variant="danger" onClick={remove} icon={<Trash2 size={16} />} aria-label="Delete workout" disabled={busy} />}
+        <Button type="submit" variant="primary" block loading={busy}>
+          {record ? 'Save changes' : 'Save workout'}
+        </Button>
+      </div>
+    </form>
+  );
+}

@@ -1,0 +1,10 @@
+node_modules
+dist
+dev-dist
+*.local
+.DS_Store
+# Never commit personal backups exported from the app
+fittrack-backup-*.json
+
+# Local editor/agent config
+.claude

@@ -1,0 +1,98 @@
+/** Calendar date in Malaysia time, formatted YYYY-MM-DD. */
+export type ISODate = string;
+/** Local time, formatted HH:mm. */
+export type TimeHM = string;
+
+export interface UserSettings {
+  id: 'default';
+  targetWeight: number | null;
+  heightCm: number | null;
+  age: number | null;
+  calorieTarget: number | null;
+  proteinTarget: number | null;
+  carbTarget: number | null;
+  fatTarget: number | null;
+  weightUnit: 'kg';
+  updatedAt: number;
+}
+
+export interface WeightRecord {
+  id?: number;
+  date: ISODate;
+  time: TimeHM;
+  weight: number;
+  note?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export const MEALS = ['breakfast', 'lunch', 'dinner', 'snacks'] as const;
+export type Meal = (typeof MEALS)[number];
+
+export interface Nutrition {
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+}
+
+export interface FoodRecord extends Nutrition {
+  id?: number;
+  date: ISODate;
+  meal: Meal;
+  name: string;
+  serving: string;
+  savedFoodId?: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface SavedFood extends Nutrition {
+  id?: number;
+  name: string;
+  serving: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export const WORKOUT_TYPES = ['strength', 'basketball', 'swimming', 'running', 'walking', 'cycling', 'other'] as const;
+export type WorkoutType = (typeof WORKOUT_TYPES)[number];
+
+export interface WorkoutRecord {
+  id?: number;
+  date: ISODate;
+  type: WorkoutType;
+  /** Free-text title, e.g. "Push day" or the activity name when type is "other". */
+  title: string;
+  durationMin: number;
+  /** null when the user did not enter a value — never estimated automatically. */
+  caloriesBurned: number | null;
+  notes: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface WorkoutExercise {
+  id?: number;
+  workoutId: number;
+  order: number;
+  name: string;
+  sets: number | null;
+  reps: number | null;
+  weightKg: number | null;
+  notes: string;
+}
+
+export interface BackupFile {
+  app: 'FitTrack AI';
+  schemaVersion: 1;
+  exportedAt: string;
+  data: {
+    settings: UserSettings[];
+    weights: WeightRecord[];
+    foods: FoodRecord[];
+    savedFoods: SavedFood[];
+    workouts: WorkoutRecord[];
+    exercises: WorkoutExercise[];
+  };
+}
