@@ -48,7 +48,7 @@ export function DashboardPage() {
           <p className="text-xs font-medium uppercase tracking-wider text-muted">{formatLongDate(today)}</p>
           <h1 className="text-[28px] font-bold leading-tight tracking-tight">{greeting()}</h1>
         </div>
-        <Link to="/settings" aria-label="Settings" className="grid size-11 place-items-center rounded-2xl bg-surface-2 text-white/90 active:scale-95">
+        <Link to="/settings" aria-label="设置" className="grid size-11 place-items-center rounded-2xl bg-surface-2 text-white/90 active:scale-95">
           <Settings size={20} />
         </Link>
       </header>
@@ -64,17 +64,17 @@ export function DashboardPage() {
           <WeightHero weights={weights} target={settings.targetWeight} onRecord={() => setEditing({ kind: 'weight', record: null })} />
 
           <div className="grid grid-cols-3 gap-2.5">
-            <QuickAction icon={<Scale size={20} />} label="Record Weight" onClick={() => setEditing({ kind: 'weight', record: null })} />
-            <QuickAction icon={<UtensilsCrossed size={20} />} label="Add Food" onClick={() => setEditing({ kind: 'food', record: null })} />
-            <QuickAction icon={<Dumbbell size={20} />} label="Add Workout" onClick={() => setEditing({ kind: 'workout', record: null })} />
+            <QuickAction icon={<Scale size={20} />} label="记录体重" onClick={() => setEditing({ kind: 'weight', record: null })} />
+            <QuickAction icon={<UtensilsCrossed size={20} />} label="添加饮食" onClick={() => setEditing({ kind: 'food', record: null })} />
+            <QuickAction icon={<Dumbbell size={20} />} label="添加运动" onClick={() => setEditing({ kind: 'workout', record: null })} />
           </div>
 
           <Card>
-            <CardHeader title="Today's nutrition" subtitle={foods.length ? `${foods.length} item${foods.length > 1 ? 's' : ''} logged` : 'Nothing logged yet'} action={<SeeAll to="/food" />} />
+            <CardHeader title="今日营养" subtitle={foods.length ? `已记录 ${foods.length} 项` : '还没有记录'} action={<SeeAll to="/food" />} />
             <NutritionSummary totals={sumNutrition(foods)} settings={settings} />
             {!settings.calorieTarget && (
               <Link to="/settings" className="mt-4 flex items-center gap-2 rounded-2xl bg-surface-2 px-3.5 py-2.5 text-sm text-muted">
-                <Target size={16} className="text-accent" /> Set your daily calorie & macro targets
+                <Target size={16} className="text-accent" /> 设置每日热量和营养素目标
                 <ChevronRight size={16} className="ml-auto" />
               </Link>
             )}
@@ -83,9 +83,9 @@ export function DashboardPage() {
           <TodayWorkouts workouts={workouts.filter((w) => w.date === today)} exercises={exercises} onAdd={() => setEditing({ kind: 'workout', record: null })} onEdit={(w) => setEditing({ kind: 'workout', record: w })} />
 
           <Card>
-            <CardHeader title="Recent weight" subtitle={weights.length ? `${weights.length} record${weights.length > 1 ? 's' : ''}` : undefined} action={<SeeAll to="/weight" />} />
+            <CardHeader title="最近体重" subtitle={weights.length ? `共 ${weights.length} 条记录` : undefined} action={<SeeAll to="/weight" />} />
             {weights.length === 0 ? (
-              <EmptyState compact icon={<TrendingDown size={20} />} title="No weight history yet" message="Your trend will appear here." />
+              <EmptyState compact icon={<TrendingDown size={20} />} title="还没有体重记录" message="体重趋势会显示在这里。" />
             ) : (
               <>
                 {weights.length > 1 && <WeightChart data={weights.slice(-14).map((w) => ({ date: w.date, weight: w.weight }))} target={settings.targetWeight} height={140} compact />}
@@ -116,15 +116,15 @@ export function DashboardPage() {
           </Card>
 
           <Card>
-            <CardHeader title="Today's food" action={<SeeAll to="/food" />} />
+            <CardHeader title="今日饮食" action={<SeeAll to="/food" />} />
             {foods.length === 0 ? (
               <EmptyState
                 compact
                 icon={<UtensilsCrossed size={20} />}
-                title="No food logged today"
+                title="今天还没有记录饮食"
                 action={
                   <Button size="sm" variant="primary" icon={<Plus size={16} />} onClick={() => setEditing({ kind: 'food', record: null })}>
-                    Add food
+                    添加食物
                   </Button>
                 }
               />
@@ -154,7 +154,7 @@ export function DashboardPage() {
 function SeeAll({ to }: { to: string }) {
   return (
     <Link to={to} className="flex items-center text-sm text-muted active:opacity-70">
-      See all <ChevronRight size={16} />
+      查看全部 <ChevronRight size={16} />
     </Link>
   );
 }
@@ -176,11 +176,11 @@ function WeightHero({ weights, target, onRecord }: { weights: WeightRecord[]; ta
         <EmptyState
           compact
           icon={<Scale size={22} />}
-          title="Start by recording your weight"
-          message="Your current weight, trend and progress to target will appear here."
+          title="先记录一次体重吧"
+          message="当前体重、趋势和目标进度会显示在这里。"
           action={
             <Button variant="primary" icon={<Plus size={16} />} onClick={onRecord}>
-              Record weight
+              记录体重
             </Button>
           }
         />
@@ -190,7 +190,7 @@ function WeightHero({ weights, target, onRecord }: { weights: WeightRecord[]; ta
   const toTarget = toTargetText(latest.weight, target);
   return (
     <Card glow>
-      <p className="text-xs font-medium uppercase tracking-wider text-muted">Current weight</p>
+      <p className="text-xs font-medium uppercase tracking-wider text-muted">当前体重</p>
       <div className="mt-1 flex items-end justify-between gap-3">
         <p className="text-5xl font-bold tracking-tight tabular">
           {fmtNum(latest.weight, 1)}
@@ -199,22 +199,22 @@ function WeightHero({ weights, target, onRecord }: { weights: WeightRecord[]; ta
         {changeFromPrevious !== null && (
           <div className="pb-1.5 text-right">
             <p className={`text-lg font-semibold tabular ${changeColor(changeFromPrevious, latest.weight, target)}`}>{fmtSigned(changeFromPrevious)} kg</p>
-            <p className="text-[11px] text-muted">vs previous</p>
+            <p className="text-[11px] text-muted">较上次</p>
           </div>
         )}
       </div>
       <div className="mt-4 grid grid-cols-2 gap-2.5">
         <div className="rounded-2xl bg-white/[0.04] px-3.5 py-2.5">
-          <p className="text-[11px] text-muted">Target</p>
-          {target ? <p className="font-semibold tabular">{fmtNum(target, 1)} kg</p> : <Link to="/settings" className="text-sm font-medium text-accent">Set target</Link>}
+          <p className="text-[11px] text-muted">目标</p>
+          {target ? <p className="font-semibold tabular">{fmtNum(target, 1)} kg</p> : <Link to="/settings" className="text-sm font-medium text-accent">设置目标</Link>}
         </div>
         <div className="rounded-2xl bg-white/[0.04] px-3.5 py-2.5">
-          <p className="text-[11px] text-muted">Remaining</p>
+          <p className="text-[11px] text-muted">距离目标</p>
           <p className="font-semibold">{toTarget ?? '—'}</p>
         </div>
       </div>
       <p className="mt-3 text-[11px] text-muted">
-        Last recorded {formatDateSmart(latest.date)} at {latest.time}
+        最近记录：{formatDateSmart(latest.date)} {latest.time}
       </p>
     </Card>
   );
@@ -226,24 +226,24 @@ function TodayWorkouts({ workouts, exercises, onAdd, onEdit }: { workouts: Worko
   const kcal = withKcal.reduce((a, w) => a + (w.caloriesBurned ?? 0), 0);
   return (
     <Card>
-      <CardHeader title="Today's workout" action={<SeeAll to="/workout" />} />
+      <CardHeader title="今日运动" action={<SeeAll to="/workout" />} />
       {workouts.length === 0 ? (
         <EmptyState
           compact
           icon={<Dumbbell size={20} />}
-          title="No workout today"
+          title="今天还没有运动"
           action={
             <Button size="sm" variant="primary" icon={<Plus size={16} />} onClick={onAdd}>
-              Add workout
+              添加运动
             </Button>
           }
         />
       ) : (
         <>
           <div className="mb-3 grid grid-cols-3 gap-2 text-center">
-            <Stat label="Sessions" value={String(workouts.length)} />
-            <Stat label="Duration" value={fmtDuration(minutes)} />
-            <Stat label="Burned" value={withKcal.length ? `${fmtNum(kcal)} kcal` : 'n/a'} />
+            <Stat label="次数" value={String(workouts.length)} />
+            <Stat label="时长" value={fmtDuration(minutes)} />
+            <Stat label="消耗" value={withKcal.length ? `${fmtNum(kcal)} kcal` : '未填'} />
           </div>
           <ul className="space-y-2">
             {workouts.map((w) => (

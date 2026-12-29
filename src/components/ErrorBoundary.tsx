@@ -20,11 +20,11 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     return (
       <div className="grid min-h-dvh place-items-center p-6 text-center">
         <div className="max-w-sm">
-          <h1 className="text-xl font-semibold">Something went wrong</h1>
-          <p className="mt-2 text-sm text-muted">Your data is safe on this device. Reload the app to continue.</p>
+          <h1 className="text-xl font-semibold">出错了</h1>
+          <p className="mt-2 text-sm text-muted">你的数据仍安全保存在本机，请重新加载 App。</p>
           <pre className="mt-4 overflow-auto rounded-xl bg-surface p-3 text-left text-xs text-rose-300">{this.state.error.message}</pre>
           <button className="mt-5 h-11 rounded-2xl bg-accent-gradient px-5 font-semibold text-black" onClick={() => location.reload()}>
-            Reload
+            重新加载
           </button>
         </div>
       </div>

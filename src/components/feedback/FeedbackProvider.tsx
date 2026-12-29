@@ -79,16 +79,16 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
                   <input
                     value={typed}
                     onChange={(e) => setTyped(e.target.value)}
-                    placeholder={`Type ${confirm.requireText} to confirm`}
+                    placeholder={`输入 ${confirm.requireText} 以确认`}
                     autoCapitalize="characters"
                     autoCorrect="off"
                     className="mt-4 h-12 w-full rounded-2xl border border-line bg-surface-2 px-4 outline-none focus:border-rose-400/60"
                   />
                 )}
                 <div className="mt-5 grid grid-cols-2 gap-2">
-                  <Button onClick={() => close(false)}>{confirm.cancelLabel ?? 'Cancel'}</Button>
+                  <Button onClick={() => close(false)}>{confirm.cancelLabel ?? '取消'}</Button>
                   <Button variant={confirm.destructive ? 'danger' : 'primary'} disabled={!canConfirm} onClick={() => close(true)}>
-                    {confirm.confirmLabel ?? 'Confirm'}
+                    {confirm.confirmLabel ?? '确认'}
                   </Button>
                 </div>
               </div>

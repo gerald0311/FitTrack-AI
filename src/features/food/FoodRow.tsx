@@ -8,7 +8,7 @@ export function FoodRow({ food, onClick, showMeal }: { food: FoodRecord; onClick
         <span className="min-w-0">
           <span className="block truncate font-medium">{food.name}</span>
           <span className="block truncate text-xs text-muted">
-            {[showMeal, food.serving].filter(Boolean).join(' · ') || '—'} · P {fmtNum(food.protein, 1)} · C {fmtNum(food.carbs, 1)} · F {fmtNum(food.fat, 1)}
+            {[showMeal, food.serving].filter(Boolean).join(' · ') || '—'} · 蛋白 {fmtNum(food.protein, 1)} · 碳水 {fmtNum(food.carbs, 1)} · 脂肪 {fmtNum(food.fat, 1)}
           </span>
         </span>
         <span className="shrink-0 text-sm font-semibold tabular">

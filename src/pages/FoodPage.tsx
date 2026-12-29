@@ -30,22 +30,22 @@ export function FoodPage() {
   return (
     <>
       <PageHeader
-        title="Food"
-        subtitle="Nutrition diary"
+        title="饮食"
+        subtitle="饮食日记"
         actions={
           <Button variant="primary" size="sm" icon={<Plus size={16} />} onClick={() => (tab === 'diary' ? setFoodSheet({ record: null }) : setSavedSheet({ food: null }))}>
-            {tab === 'diary' ? 'Add food' : 'New'}
+            {tab === 'diary' ? '添加食物' : '新增'}
           </Button>
         }
       />
       <Segmented
-        label="Food view"
+        label="饮食视图"
         className="mb-4"
         value={tab}
         onChange={setTab}
         options={[
-          { value: 'diary', label: 'Diary' },
-          { value: 'library', label: 'Food library' },
+          { value: 'diary', label: '日记' },
+          { value: 'library', label: '常用食物' },
         ]}
       />
       {tab === 'diary' ? (
@@ -77,9 +77,9 @@ function Diary({ date, today, setDate, onAdd, onEdit }: { date: string; today: s
           <Card key={m}>
             <CardHeader
               title={MEAL_LABELS[m]}
-              subtitle={items.length ? `${fmtNum(kcal)} kcal` : 'No entries'}
+              subtitle={items.length ? `${fmtNum(kcal)} kcal` : '暂无记录'}
               action={
-                <button type="button" onClick={() => onAdd(m)} aria-label={`Add to ${MEAL_LABELS[m]}`} className="grid size-9 place-items-center rounded-xl bg-accent/15 text-accent active:scale-95">
+                <button type="button" onClick={() => onAdd(m)} aria-label={`添加到${MEAL_LABELS[m]}`} className="grid size-9 place-items-center rounded-xl bg-accent/15 text-accent active:scale-95">
                   <Plus size={18} />
                 </button>
               }
@@ -106,11 +106,11 @@ function Library({ onEdit, onAdd }: { onEdit: (f: SavedFood) => void; onAdd: () 
       <Card>
         <EmptyState
           icon={<BookOpen size={22} />}
-          title="Your food library is empty"
-          message="Save foods you eat often, then pick them in one tap when adding a meal."
+          title="常用食物库是空的"
+          message="把常吃的食物存起来，记录时一键选择。"
           action={
             <Button variant="primary" icon={<Plus size={16} />} onClick={onAdd}>
-              Add a food
+              添加食物
             </Button>
           }
         />
@@ -118,7 +118,7 @@ function Library({ onEdit, onAdd }: { onEdit: (f: SavedFood) => void; onAdd: () 
     );
   return (
     <Card>
-      <CardHeader title="Saved foods" subtitle={`${saved.length} item${saved.length > 1 ? 's' : ''} · tap to edit`} icon={<UtensilsCrossed size={16} />} />
+      <CardHeader title="常用食物" subtitle={`${saved.length} 项 · 点击编辑`} icon={<UtensilsCrossed size={16} />} />
       <ul className="-mb-2 divide-y divide-line">
         {saved.map((f) => (
           <li key={f.id}>
@@ -126,7 +126,7 @@ function Library({ onEdit, onAdd }: { onEdit: (f: SavedFood) => void; onAdd: () 
               <span className="min-w-0">
                 <span className="block truncate font-medium">{f.name}</span>
                 <span className="block truncate text-xs text-muted">
-                  {f.serving || '1 serving'} · P {fmtNum(f.protein, 1)} · C {fmtNum(f.carbs, 1)} · F {fmtNum(f.fat, 1)}
+                  {f.serving || '1 份'} · 蛋白 {fmtNum(f.protein, 1)} · 碳水 {fmtNum(f.carbs, 1)} · 脂肪 {fmtNum(f.fat, 1)}
                 </span>
               </span>
               <span className="shrink-0 text-sm font-semibold tabular">{fmtNum(f.calories)} kcal</span>

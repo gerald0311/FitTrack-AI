@@ -16,7 +16,7 @@ export function WorkoutCard({ workout, exercises, onClick }: { workout: WorkoutR
             <span className="block truncate font-medium">{workout.title || WORKOUT_LABELS[workout.type]}</span>
             <span className="block truncate text-xs text-muted">
               {workout.title ? `${WORKOUT_LABELS[workout.type]} · ` : ''}
-              {fmtDuration(workout.durationMin)} · {workout.caloriesBurned !== null ? `${fmtNum(workout.caloriesBurned)} kcal` : 'kcal n/a'}
+              {fmtDuration(workout.durationMin)} · {workout.caloriesBurned !== null ? `${fmtNum(workout.caloriesBurned)} kcal` : '热量未填'}
             </span>
           </span>
           <ChevronRight size={18} className="shrink-0 text-muted" />
@@ -27,7 +27,7 @@ export function WorkoutCard({ workout, exercises, onClick }: { workout: WorkoutR
               <li key={e.id} className="flex justify-between gap-3">
                 <span className="truncate text-white/85">{e.name}</span>
                 <span className="shrink-0 text-muted tabular">
-                  {[e.sets !== null && e.reps !== null ? `${e.sets}×${e.reps}` : e.sets !== null ? `${e.sets} sets` : e.reps !== null ? `${e.reps} reps` : null, e.weightKg !== null ? `${fmtNum(e.weightKg, 1)} kg` : null]
+                  {[e.sets !== null && e.reps !== null ? `${e.sets}×${e.reps}` : e.sets !== null ? `${e.sets} 组` : e.reps !== null ? `${e.reps} 次` : null, e.weightKg !== null ? `${fmtNum(e.weightKg, 1)} kg` : null]
                     .filter(Boolean)
                     .join(' · ') || '—'}
                 </span>

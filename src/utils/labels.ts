@@ -1,20 +1,20 @@
 import type { Meal, WorkoutType } from '../types';
 
 export const MEAL_LABELS: Record<Meal, string> = {
-  breakfast: 'Breakfast',
-  lunch: 'Lunch',
-  dinner: 'Dinner',
-  snacks: 'Snacks',
+  breakfast: '早餐',
+  lunch: '午餐',
+  dinner: '晚餐',
+  snacks: '加餐',
 };
 
 export const WORKOUT_LABELS: Record<WorkoutType, string> = {
-  strength: 'Gym / Strength',
-  basketball: 'Basketball',
-  swimming: 'Swimming',
-  running: 'Running',
-  walking: 'Walking',
-  cycling: 'Cycling',
-  other: 'Other',
+  strength: '健身 / 力量',
+  basketball: '篮球',
+  swimming: '游泳',
+  running: '跑步',
+  walking: '步行',
+  cycling: '骑行',
+  other: '其他',
 };
 
 /** Tailwind classes for a workout type badge. */

@@ -7,7 +7,7 @@ A personal health, nutrition, weight and fitness tracker. It is a mobile-first P
 - **Works offline** once it has loaded and cached itself the first time.
 - **Free hosting** on GitHub Pages.
 
-> Version 0.1 covers the core tracking features only. The architecture leaves room for AI features later (see *Extending with AI* below).
+> The interface is in Simplified Chinese (since v0.2). Version 0.1 covers the core tracking features only. The architecture leaves room for AI features later (see *Extending with AI* below).
 
 ---
 

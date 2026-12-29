@@ -38,7 +38,7 @@ export function Sheet({ open, title, onClose, children, footer }: SheetProps) {
         <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-white/15 sm:hidden" />
         <header className="flex items-center justify-between px-5 pb-2 pt-3">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid size-9 place-items-center rounded-full bg-surface-2 text-muted active:scale-95">
+          <button type="button" onClick={onClose} aria-label="关闭" className="grid size-9 place-items-center rounded-full bg-surface-2 text-muted active:scale-95">
             <X size={18} />
           </button>
         </header>

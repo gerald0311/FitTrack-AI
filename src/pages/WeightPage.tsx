@@ -19,10 +19,10 @@ import { bmi, dailyWeightSeries, weightSummary } from '../utils/stats';
 
 type Period = '7' | '30' | '90' | 'all';
 const PERIODS = [
-  { value: '7', label: '7D' },
-  { value: '30', label: '30D' },
-  { value: '90', label: '90D' },
-  { value: 'all', label: 'All' },
+  { value: '7', label: '7天' },
+  { value: '30', label: '30天' },
+  { value: '90', label: '90天' },
+  { value: 'all', label: '全部' },
 ] as const;
 
 export function WeightPage() {
@@ -41,11 +41,11 @@ export function WeightPage() {
 
   const header = (
     <PageHeader
-      title="Weight"
-      subtitle="Body weight"
+      title="体重"
+      subtitle="体重记录"
       actions={
         <Button variant="primary" size="sm" icon={<Plus size={16} />} onClick={() => setEditing({ record: null })}>
-          Record
+          记录
         </Button>
       }
     />
@@ -66,9 +66,9 @@ export function WeightPage() {
       <div className="space-y-4">
         <Card glow>
           <div className="grid grid-cols-2 gap-3">
-            <Metric label="Current" value={latest ? `${fmtNum(latest.weight, 1)} kg` : '—'} big />
+            <Metric label="当前" value={latest ? `${fmtNum(latest.weight, 1)} kg` : '—'} big />
             <Metric
-              label="Change vs previous"
+              label="较上次"
               value={changeFromPrevious !== null ? `${fmtSigned(changeFromPrevious)} kg` : '—'}
               className={changeColor(changeFromPrevious, latest?.weight, target)}
               big
@@ -77,44 +77,44 @@ export function WeightPage() {
           <div className="mt-3 grid grid-cols-3 gap-2">
             <button type="button" onClick={() => setTargetOpen(true)} className="rounded-2xl bg-white/[0.04] px-3 py-2.5 text-left active:bg-white/[0.08]">
               <p className="flex items-center gap-1 text-[11px] text-muted">
-                Target <Pencil size={11} />
+                目标 <Pencil size={11} />
               </p>
-              <p className="font-semibold tabular">{target ? `${fmtNum(target, 1)} kg` : <span className="text-accent">Set</span>}</p>
+              <p className="font-semibold tabular">{target ? `${fmtNum(target, 1)} kg` : <span className="text-accent">设置</span>}</p>
             </button>
             <div className="rounded-2xl bg-white/[0.04] px-3 py-2.5">
-              <p className="text-[11px] text-muted">{remaining === null ? 'To target' : remaining > 0 ? 'To lose' : remaining < 0 ? 'To gain' : 'To target'}</p>
-              <p className="truncate font-semibold tabular">{remaining === null ? '—' : remaining === 0 ? 'Reached 🎉' : `${fmtNum(Math.abs(remaining), 1)} kg`}</p>
+              <p className="text-[11px] text-muted">{remaining === null ? '距离目标' : remaining > 0 ? '还需减' : remaining < 0 ? '还需增' : '距离目标'}</p>
+              <p className="truncate font-semibold tabular">{remaining === null ? '—' : remaining === 0 ? '已达标 🎉' : `${fmtNum(Math.abs(remaining), 1)} kg`}</p>
             </div>
             <div className="rounded-2xl bg-white/[0.04] px-3 py-2.5">
               <p className="text-[11px] text-muted">BMI</p>
               <p className="font-semibold tabular">{b ? fmtNum(b, 1) : '—'}</p>
             </div>
           </div>
-          {!settings.heightCm && latest && <p className="mt-2 text-[11px] text-muted">Add your height in Settings to see BMI.</p>}
+          {!settings.heightCm && latest && <p className="mt-2 text-[11px] text-muted">在设置中填写身高即可查看 BMI。</p>}
         </Card>
 
         <Card>
-          <CardHeader title="Trend" subtitle={periodChange !== null ? `${fmtSigned(periodChange)} kg in this period` : undefined} icon={<LineChart size={16} />} />
-          <Segmented label="Chart period" className="mb-3" value={period} onChange={setPeriod} options={PERIODS} />
+          <CardHeader title="趋势" subtitle={periodChange !== null ? `此期间 ${fmtSigned(periodChange)} kg` : undefined} icon={<LineChart size={16} />} />
+          <Segmented label="图表周期" className="mb-3" value={period} onChange={setPeriod} options={PERIODS} />
           {series.length === 0 ? (
-            <EmptyState compact icon={<LineChart size={20} />} title="No records in this period" message={weights.length ? 'Try a longer period.' : 'Record your weight to see the chart.'} />
+            <EmptyState compact icon={<LineChart size={20} />} title="此期间没有记录" message={weights.length ? '试试更长的时间范围。' : '记录体重后即可看到图表。'} />
           ) : series.length === 1 ? (
-            <p className="py-8 text-center text-sm text-muted">One record in this period ({fmtNum(series[0].weight, 1)} kg). Add more to see a trend.</p>
+            <p className="py-8 text-center text-sm text-muted">此期间只有一条记录（{fmtNum(series[0].weight, 1)} kg），多记录几次就能看到趋势。</p>
           ) : (
             <WeightChart data={series} target={target} />
           )}
         </Card>
 
         <Card>
-          <CardHeader title="History" subtitle={weights.length ? `${weights.length} record${weights.length > 1 ? 's' : ''} · tap to edit` : undefined} icon={<Scale size={16} />} />
+          <CardHeader title="历史记录" subtitle={weights.length ? `共 ${weights.length} 条 · 点击编辑` : undefined} icon={<Scale size={16} />} />
           {weights.length === 0 ? (
             <EmptyState
               compact
               icon={<Scale size={20} />}
-              title="No weight records"
+              title="还没有体重记录"
               action={
                 <Button variant="primary" size="sm" icon={<Plus size={16} />} onClick={() => setEditing({ record: null })}>
-                  Record weight
+                  记录体重
                 </Button>
               }
             />

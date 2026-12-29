@@ -9,7 +9,7 @@ import { checkNumber, LIMITS } from '../../utils/validation';
 
 export function TargetSheet({ open, onClose, current }: { open: boolean; onClose: () => void; current: number | null }) {
   return (
-    <Sheet open={open} onClose={onClose} title="Target weight">
+    <Sheet open={open} onClose={onClose} title="目标体重">
       {open && <Body current={current} onDone={onClose} />}
     </Sheet>
   );
@@ -23,21 +23,21 @@ function Body({ current, onDone }: { current: number | null; onDone: () => void 
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const [n, err] = checkNumber(value, { label: 'Target weight', ...LIMITS.weight });
+    const [n, err] = checkNumber(value, { label: '目标体重', ...LIMITS.weight });
     setError(err);
     if (err) return;
     void run(async () => {
       await saveSettings({ targetWeight: n === null ? null : Math.round(n * 10) / 10 });
-      toast(n === null ? 'Target cleared' : 'Target saved');
+      toast(n === null ? '已清除目标' : '目标已保存');
       onDone();
     });
   };
 
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
-      <NumberField label="Target weight" suffix="kg" value={value} onChange={(e) => setValue(e.target.value)} error={error} hint="Leave blank to remove the target." placeholder="e.g. 68" autoFocus />
+      <NumberField label="目标体重" suffix="kg" value={value} onChange={(e) => setValue(e.target.value)} error={error} hint="留空则取消目标。" placeholder="例如 68" autoFocus />
       <Button type="submit" variant="primary" block loading={busy}>
-        Save target
+        保存目标
       </Button>
     </form>
   );

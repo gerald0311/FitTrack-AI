@@ -15,10 +15,10 @@ export function fmtSigned(n: number, digits = 1): string {
 }
 
 export function fmtDuration(min: number): string {
-  if (min < 60) return `${min} min`;
+  if (min < 60) return `${min} 分钟`;
   const h = Math.floor(min / 60);
   const m = min % 60;
-  return m ? `${h} h ${m} min` : `${h} h`;
+  return m ? `${h} 小时 ${m} 分钟` : `${h} 小时`;
 }
 
 /** Parse a user-entered number. Returns null for blank input, NaN for invalid. */

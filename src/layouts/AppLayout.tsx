@@ -3,11 +3,11 @@ import { useEffect } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 
 const NAV = [
-  { to: '/', label: 'Home', icon: Home, end: true },
-  { to: '/food', label: 'Food', icon: UtensilsCrossed },
-  { to: '/weight', label: 'Weight', icon: Scale },
-  { to: '/workout', label: 'Workout', icon: Dumbbell },
-  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
+  { to: '/', label: '首页', icon: Home, end: true },
+  { to: '/food', label: '饮食', icon: UtensilsCrossed },
+  { to: '/weight', label: '体重', icon: Scale },
+  { to: '/workout', label: '运动', icon: Dumbbell },
+  { to: '/analytics', label: '分析', icon: BarChart3 },
 ] as const;
 
 export function AppLayout() {
@@ -30,7 +30,7 @@ export function AppLayout() {
         <Outlet />
       </main>
       <nav
-        aria-label="Main"
+        aria-label="主导航"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/85 backdrop-blur-xl"
         style={{ paddingBottom: 'var(--safe-bottom)' }}
       >

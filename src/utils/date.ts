@@ -78,11 +78,11 @@ export function daysInRange(from: ISODate, to: ISODate): ISODate[] {
   return out;
 }
 
-const longFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
-const shortFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' });
-const shortYearFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
-const monthFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' });
-const weekdayFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short' });
+const longFmt = new Intl.DateTimeFormat('zh-CN', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
+const shortFmt = new Intl.DateTimeFormat('zh-CN', { timeZone: 'UTC', day: 'numeric', month: 'long' });
+const shortYearFmt = new Intl.DateTimeFormat('zh-CN', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
+const monthFmt = new Intl.DateTimeFormat('zh-CN', { timeZone: 'UTC', month: 'long', year: 'numeric' });
+const weekdayFmt = new Intl.DateTimeFormat('zh-CN', { timeZone: 'UTC', weekday: 'short' });
 
 const asUTC = (d: ISODate) => new Date(`${d}T00:00:00Z`);
 
@@ -91,15 +91,15 @@ export const formatShortDate = (d: ISODate) => shortFmt.format(asUTC(d));
 export const formatMonth = (d: ISODate) => monthFmt.format(asUTC(d));
 export const formatWeekday = (d: ISODate) => weekdayFmt.format(asUTC(d));
 export function formatDateSmart(d: ISODate, today: ISODate = todayISO()): string {
-  if (d === today) return 'Today';
-  if (d === addDays(today, -1)) return 'Yesterday';
-  if (d === addDays(today, 1)) return 'Tomorrow';
-  return d.slice(0, 4) === today.slice(0, 4) ? `${formatWeekday(d)}, ${formatShortDate(d)}` : shortYearFmt.format(asUTC(d));
+  if (d === today) return '今天';
+  if (d === addDays(today, -1)) return '昨天';
+  if (d === addDays(today, 1)) return '明天';
+  return d.slice(0, 4) === today.slice(0, 4) ? `${formatShortDate(d)} ${formatWeekday(d)}` : shortYearFmt.format(asUTC(d));
 }
 
 export function greeting(now: Date = new Date()): string {
   const h = Number(parts(now).hour);
-  if (h < 12) return 'Good morning';
-  if (h < 18) return 'Good afternoon';
-  return 'Good evening';
+  if (h < 12) return '早上好';
+  if (h < 18) return '下午好';
+  return '晚上好';
 }

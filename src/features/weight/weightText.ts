@@ -4,8 +4,8 @@ import { fmtNum } from '../../utils/format';
 export function toTargetText(current: number | null | undefined, target: number | null | undefined): string | null {
   if (current == null || target == null) return null;
   const d = Math.round((current - target) * 10) / 10;
-  if (Math.abs(d) < 0.05) return 'Target reached';
-  return d > 0 ? `${fmtNum(d, 1)} kg to lose` : `${fmtNum(-d, 1)} kg to gain`;
+  if (Math.abs(d) < 0.05) return '已达标';
+  return d > 0 ? `还需减 ${fmtNum(d, 1)} kg` : `还需增 ${fmtNum(-d, 1)} kg`;
 }
 
 /** Tailwind colour for a weight change relative to the user's direction of travel. */

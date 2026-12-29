@@ -20,7 +20,7 @@ interface Props {
 
 export function WeightFormSheet({ open, onClose, record, suggestedWeight }: Props) {
   return (
-    <Sheet open={open} onClose={onClose} title={record ? 'Edit weight' : 'Record weight'}>
+    <Sheet open={open} onClose={onClose} title={record ? '编辑体重' : '记录体重'}>
       {open && <WeightFormBody key={record?.id ?? 'new'} record={record ?? null} suggestedWeight={suggestedWeight ?? null} onDone={onClose} />}
     </Sheet>
   );
@@ -38,8 +38,8 @@ function WeightFormBody({ record, suggestedWeight, onDone }: { record: WeightRec
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const [w, wErr] = checkNumber(weight, { label: 'Weight', required: true, ...LIMITS.weight });
-    const errs = { weight: wErr, date: checkDate(date), time: checkTime(time), note: checkText(note, 'Note', 200, false) };
+    const [w, wErr] = checkNumber(weight, { label: '体重', required: true, ...LIMITS.weight });
+    const errs = { weight: wErr, date: checkDate(date), time: checkTime(time), note: checkText(note, '备注', 200, false) };
     setErrors(errs);
     if (hasErrors(errs) || w === null) return;
     void run(async () => {
@@ -47,38 +47,38 @@ function WeightFormBody({ record, suggestedWeight, onDone }: { record: WeightRec
         const input = { weight: Math.round(w * 100) / 100, date, time, note };
         if (record?.id !== undefined) await updateWeight(record.id, input);
         else await addWeight(input);
-        toast(record ? 'Weight updated' : 'Weight recorded');
+        toast(record ? '体重已更新' : '体重已记录');
         onDone();
       } catch (err) {
         console.error(err);
-        toast('Could not save. Please try again.', 'error');
+        toast('保存失败，请重试。', 'error');
       }
     });
   };
 
   const remove = async () => {
     if (record?.id === undefined) return;
-    const ok = await confirm({ title: 'Delete this weight record?', message: `${record.weight} kg on ${record.date} ${record.time}`, confirmLabel: 'Delete', destructive: true });
+    const ok = await confirm({ title: '删除这条体重记录？', message: `${record.weight} kg on ${record.date} ${record.time}`, confirmLabel: '删除', destructive: true });
     if (!ok) return;
     await run(async () => {
       await deleteWeight(record.id!);
-      toast('Record deleted');
+      toast('记录已删除');
       onDone();
     });
   };
 
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
-      <NumberField label="Weight" suffix="kg" value={weight} onChange={(e) => setWeight(e.target.value)} error={errors.weight} placeholder="e.g. 72.4" autoFocus={!record} />
+      <NumberField label="体重" suffix="kg" value={weight} onChange={(e) => setWeight(e.target.value)} error={errors.weight} placeholder="例如 72.4" autoFocus={!record} />
       <div className="grid grid-cols-2 gap-3">
-        <TextField label="Date" type="date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} error={errors.date} />
-        <TextField label="Time" type="time" value={time} onChange={(e) => setTime(e.target.value)} error={errors.time} />
+        <TextField label="日期" type="date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} error={errors.date} />
+        <TextField label="时间" type="time" value={time} onChange={(e) => setTime(e.target.value)} error={errors.time} />
       </div>
-      <TextField label="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} error={errors.note} placeholder="e.g. after morning run" />
+      <TextField label="备注（选填）" value={note} onChange={(e) => setNote(e.target.value)} error={errors.note} placeholder="例如 晨跑后" />
       <div className="flex gap-2 pt-2">
-        {record && <Button variant="danger" onClick={remove} icon={<Trash2 size={16} />} aria-label="Delete record" disabled={busy} />}
+        {record && <Button variant="danger" onClick={remove} icon={<Trash2 size={16} />} aria-label="删除记录" disabled={busy} />}
         <Button type="submit" variant="primary" block loading={busy}>
-          {record ? 'Save changes' : 'Save weight'}
+          {record ? '保存修改' : '保存体重'}
         </Button>
       </div>
     </form>

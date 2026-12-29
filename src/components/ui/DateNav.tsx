@@ -11,7 +11,7 @@ interface Props {
 export function DateNav({ date, today, onChange }: Props) {
   return (
     <div className="flex items-center gap-2">
-      <button type="button" aria-label="Previous day" onClick={() => onChange(addDays(date, -1))} className="grid size-11 place-items-center rounded-2xl bg-surface-2 active:scale-95">
+      <button type="button" aria-label="前一天" onClick={() => onChange(addDays(date, -1))} className="grid size-11 place-items-center rounded-2xl bg-surface-2 active:scale-95">
         <ChevronLeft size={20} />
       </button>
       <label className="relative flex h-11 flex-1 items-center justify-center gap-2 rounded-2xl bg-surface-2 font-medium">
@@ -20,12 +20,12 @@ export function DateNav({ date, today, onChange }: Props) {
         <input
           type="date"
           value={date}
-          aria-label="Pick date"
+          aria-label="选择日期"
           onChange={(e) => isISODate(e.target.value) && onChange(e.target.value)}
           className="absolute inset-0 opacity-0"
         />
       </label>
-      <button type="button" aria-label="Next day" onClick={() => onChange(addDays(date, 1))} disabled={date >= today} className="grid size-11 place-items-center rounded-2xl bg-surface-2 active:scale-95 disabled:opacity-30">
+      <button type="button" aria-label="后一天" onClick={() => onChange(addDays(date, 1))} disabled={date >= today} className="grid size-11 place-items-center rounded-2xl bg-surface-2 active:scale-95 disabled:opacity-30">
         <ChevronRight size={20} />
       </button>
     </div>

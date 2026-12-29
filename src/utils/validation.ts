@@ -14,26 +14,26 @@ interface NumRule {
 /** Validate a numeric text field. Returns [value, error]. */
 export function checkNumber(input: string, rule: NumRule): [number | null, string | undefined] {
   const n = parseNum(input);
-  if (n === null) return [null, rule.required ? `${rule.label} is required` : undefined];
-  if (Number.isNaN(n)) return [null, `${rule.label} must be a number`];
-  if (rule.integer && !Number.isInteger(n)) return [null, `${rule.label} must be a whole number`];
-  if (rule.min !== undefined && n < rule.min) return [null, `${rule.label} must be at least ${rule.min}`];
-  if (rule.max !== undefined && n > rule.max) return [null, `${rule.label} must be at most ${rule.max}`];
+  if (n === null) return [null, rule.required ? `请填写${rule.label}` : undefined];
+  if (Number.isNaN(n)) return [null, `${rule.label}必须是数字`];
+  if (rule.integer && !Number.isInteger(n)) return [null, `${rule.label}必须是整数`];
+  if (rule.min !== undefined && n < rule.min) return [null, `${rule.label}不能小于 ${rule.min}`];
+  if (rule.max !== undefined && n > rule.max) return [null, `${rule.label}不能大于 ${rule.max}`];
   return [n, undefined];
 }
 
 export function checkDate(input: string): string | undefined {
-  return isISODate(input) ? undefined : 'Enter a valid date';
+  return isISODate(input) ? undefined : '请输入有效日期';
 }
 
 export function checkTime(input: string): string | undefined {
-  return isTimeHM(input) ? undefined : 'Enter a valid time';
+  return isTimeHM(input) ? undefined : '请输入有效时间';
 }
 
 export function checkText(input: string, label: string, max = 120, required = true): string | undefined {
   const t = input.trim();
-  if (required && !t) return `${label} is required`;
-  if (t.length > max) return `${label} is too long (max ${max} characters)`;
+  if (required && !t) return `请填写${label}`;
+  if (t.length > max) return `${label}太长（最多 ${max} 个字）`;
   return undefined;
 }
 

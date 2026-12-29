@@ -18,11 +18,11 @@ import { dailyNutrition, dailyWeightSeries, monthlySummaries, nutritionStats, we
 
 type Range = '7' | '30' | '90' | 'month' | 'custom';
 const RANGES = [
-  { value: '7', label: '7D' },
-  { value: '30', label: '30D' },
-  { value: '90', label: '90D' },
-  { value: 'month', label: 'Month' },
-  { value: 'custom', label: 'Custom' },
+  { value: '7', label: '7天' },
+  { value: '30', label: '30天' },
+  { value: '90', label: '90天' },
+  { value: 'month', label: '本月' },
+  { value: 'custom', label: '自定义' },
 ] as const;
 
 const tooltipStyle = { background: '#1b1e26', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, fontSize: 12 };
@@ -70,7 +70,7 @@ export function AnalyticsPage() {
     };
   }, [weights, workouts, foods, from, to, today]);
 
-  const header = <PageHeader title="Analytics" subtitle="Your progress" />;
+  const header = <PageHeader title="分析" subtitle="我的进度" />;
   if (!data || !settings) return <>{header}<Loading /></>;
 
   const span = diffDays(to, from) + 1;
@@ -82,28 +82,28 @@ export function AnalyticsPage() {
       {header}
       <div className="space-y-4">
         <div className="space-y-2">
-          <Segmented label="Date range" value={range} onChange={setRange} options={RANGES} />
+          <Segmented label="日期范围" value={range} onChange={setRange} options={RANGES} />
           {range === 'custom' && (
             <div className="grid grid-cols-2 gap-2">
-              <input type="date" aria-label="From date" value={customFrom} max={today} onChange={(e) => setCustomFrom(e.target.value)} className="h-11 rounded-2xl border border-line bg-surface-2 px-3 outline-none" />
-              <input type="date" aria-label="To date" value={customTo} max={today} onChange={(e) => setCustomTo(e.target.value)} className="h-11 rounded-2xl border border-line bg-surface-2 px-3 outline-none" />
+              <input type="date" aria-label="开始日期" value={customFrom} max={today} onChange={(e) => setCustomFrom(e.target.value)} className="h-11 rounded-2xl border border-line bg-surface-2 px-3 outline-none" />
+              <input type="date" aria-label="结束日期" value={customTo} max={today} onChange={(e) => setCustomTo(e.target.value)} className="h-11 rounded-2xl border border-line bg-surface-2 px-3 outline-none" />
             </div>
           )}
           <p className="px-1 text-xs text-muted">
-            {formatShortDate(from)} – {formatShortDate(to)} · {span} day{span > 1 ? 's' : ''}
+            {formatShortDate(from)} – {formatShortDate(to)} · 共 {span} 天
           </p>
         </div>
 
         <Card glow>
-          <CardHeader title="Weight progress" icon={<LineChart size={16} />} />
+          <CardHeader title="体重进度" icon={<LineChart size={16} />} />
           {!data.weight ? (
-            <EmptyState compact icon={<LineChart size={20} />} title="No weight records in this range" />
+            <EmptyState compact icon={<LineChart size={20} />} title="此范围内没有体重记录" />
           ) : (
             <>
               <div className="mb-3 grid grid-cols-3 gap-2">
-                <Tile label="Start" value={`${fmtNum(data.weight.first.weight, 1)} kg`} />
-                <Tile label="Latest" value={`${fmtNum(data.weight.last.weight, 1)} kg`} />
-                <Tile label="Change" value={data.weight.change !== null ? `${fmtSigned(data.weight.change)} kg` : '—'} />
+                <Tile label="起始" value={`${fmtNum(data.weight.first.weight, 1)} kg`} />
+                <Tile label="最新" value={`${fmtNum(data.weight.last.weight, 1)} kg`} />
+                <Tile label="变化" value={data.weight.change !== null ? `${fmtSigned(data.weight.change)} kg` : '—'} />
               </div>
               {data.weightSeries.length > 1 && <WeightChart data={data.weightSeries} target={settings.targetWeight} height={180} />}
             </>
@@ -111,24 +111,24 @@ export function AnalyticsPage() {
         </Card>
 
         <Card>
-          <CardHeader title="Nutrition" subtitle={n.loggedDays ? `${n.loggedDays} of ${span} days logged · averages per logged day` : undefined} icon={<Flame size={16} />} />
+          <CardHeader title="饮食" subtitle={n.loggedDays ? `${span} 天中有 ${n.loggedDays} 天有记录 · 平均值按有记录的天计算` : undefined} icon={<Flame size={16} />} />
           {n.loggedDays === 0 || !n.avg ? (
-            <EmptyState compact icon={<Flame size={20} />} title="No food logged in this range" />
+            <EmptyState compact icon={<Flame size={20} />} title="此范围内没有饮食记录" />
           ) : (
             <>
               <div className="grid grid-cols-2 gap-2">
-                <Tile label="Total calories" value={`${fmtNum(n.total.calories)} kcal`} />
-                <Tile label="Avg daily calories" value={`${fmtNum(n.avg.calories)} kcal`} sub={settings.calorieTarget ? `target ${fmtNum(settings.calorieTarget)}` : undefined} />
+                <Tile label="总热量" value={`${fmtNum(n.total.calories)} kcal`} />
+                <Tile label="日均热量" value={`${fmtNum(n.avg.calories)} kcal`} sub={settings.calorieTarget ? `目标 ${fmtNum(settings.calorieTarget)}` : undefined} />
               </div>
               <div className="mt-2 grid grid-cols-3 gap-2">
                 {MACROS.map((m) => (
                   <div key={m.key} className="rounded-2xl bg-white/[0.04] px-3 py-2.5">
                     <p className="flex items-center gap-1.5 text-[11px] text-muted">
                       <span className="size-2 rounded-full" style={{ background: m.color }} />
-                      Avg {m.label.toLowerCase()}
+                      日均{m.label}
                     </p>
                     <p className="font-semibold tabular">{fmtNum(n.avg![m.key], 1)} g</p>
-                    {settings[m.target] ? <p className="text-[10px] text-muted">target {fmtNum(settings[m.target])} g</p> : null}
+                    {settings[m.target] ? <p className="text-[10px] text-muted">目标 {fmtNum(settings[m.target])} g</p> : null}
                   </div>
                 ))}
               </div>
@@ -139,7 +139,7 @@ export function AnalyticsPage() {
                     <XAxis dataKey="date" tickFormatter={formatShortDate} tick={{ fill: '#8b90a0', fontSize: 11 }} axisLine={false} tickLine={false} minTickGap={24} />
                     <YAxis tick={{ fill: '#8b90a0', fontSize: 11 }} axisLine={false} tickLine={false} width={44} />
                     {settings.calorieTarget ? <ReferenceLine y={settings.calorieTarget} stroke="#c6f432" strokeDasharray="4 4" strokeOpacity={0.7} /> : null}
-                    <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} contentStyle={tooltipStyle} labelStyle={{ color: '#8b90a0' }} labelFormatter={(l) => formatShortDate(String(l))} formatter={(v) => [`${fmtNum(Number(v))} kcal`, 'Calories']} />
+                    <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} contentStyle={tooltipStyle} labelStyle={{ color: '#8b90a0' }} labelFormatter={(l) => formatShortDate(String(l))} formatter={(v) => [`${fmtNum(Number(v))} kcal`, '热量']} />
                     <Bar dataKey="calories" fill="#2ee6c5" radius={[6, 6, 0, 0]} maxBarSize={22} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
@@ -149,19 +149,19 @@ export function AnalyticsPage() {
         </Card>
 
         <Card>
-          <CardHeader title="Workouts" icon={<Activity size={16} />} />
+          <CardHeader title="运动" icon={<Activity size={16} />} />
           {w.sessions === 0 ? (
-            <EmptyState compact icon={<Activity size={20} />} title="No workouts in this range" />
+            <EmptyState compact icon={<Activity size={20} />} title="此范围内没有运动" />
           ) : (
             <>
               <div className="grid grid-cols-3 gap-2">
-                <Tile label="Sessions" value={String(w.sessions)} />
-                <Tile label="Active days" value={String(w.activeDays)} />
-                <Tile label="Per week" value={fmtNum((w.sessions / span) * 7, 1)} />
+                <Tile label="次数" value={String(w.sessions)} />
+                <Tile label="运动天数" value={String(w.activeDays)} />
+                <Tile label="每周次数" value={fmtNum((w.sessions / span) * 7, 1)} />
               </div>
               <div className="mt-2 grid grid-cols-2 gap-2">
-                <Tile label="Total duration" value={fmtDuration(w.totalMinutes)} />
-                <Tile label="Calories burned" value={w.sessionsWithCalories ? `${fmtNum(w.caloriesBurned)} kcal` : 'n/a'} sub={w.sessionsWithCalories && w.sessionsWithCalories < w.sessions ? `${w.sessionsWithCalories}/${w.sessions} sessions entered` : undefined} />
+                <Tile label="总时长" value={fmtDuration(w.totalMinutes)} />
+                <Tile label="消耗热量" value={w.sessionsWithCalories ? `${fmtNum(w.caloriesBurned)} kcal` : '未填'} sub={w.sessionsWithCalories && w.sessionsWithCalories < w.sessions ? `${w.sessionsWithCalories}/${w.sessions} 次已填写` : undefined} />
               </div>
               <ul className="mt-3 space-y-2">
                 {Object.entries(w.byType)
@@ -171,7 +171,7 @@ export function AnalyticsPage() {
                       <div className="mb-1 flex justify-between text-xs">
                         <span>{WORKOUT_LABELS[type as keyof typeof WORKOUT_LABELS]}</span>
                         <span className="text-muted tabular">
-                          {s.sessions}× · {fmtDuration(s.minutes)}
+                          {s.sessions} 次 · {fmtDuration(s.minutes)}
                         </span>
                       </div>
                       <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
@@ -185,15 +185,15 @@ export function AnalyticsPage() {
         </Card>
 
         <Card>
-          <CardHeader title="Summaries" icon={<Table2 size={16} />} />
+          <CardHeader title="周期汇总" icon={<Table2 size={16} />} />
           <Segmented
-            label="Summary period"
+            label="汇总周期"
             className="mb-3"
             value={summaryMode}
             onChange={setSummaryMode}
             options={[
-              { value: 'week', label: 'Weekly' },
-              { value: 'month', label: 'Monthly' },
+              { value: 'week', label: '每周' },
+              { value: 'month', label: '每月' },
             ]}
           />
           <SummaryTable rows={summaryMode === 'week' ? data.weeks : data.months} mode={summaryMode} />
@@ -214,18 +214,18 @@ function SummaryTable({ rows, mode }: { rows: PeriodSummary[]; mode: 'week' | 'm
             <li key={r.key} className="py-3">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-sm font-medium">{label(r)}</span>
-                <span className="text-sm font-semibold tabular">{avg ? `${fmtNum(avg.calories)} kcal/day` : '—'}</span>
+                <span className="text-sm font-semibold tabular">{avg ? `日均 ${fmtNum(avg.calories)} kcal` : '—'}</span>
               </div>
               <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted tabular">
-                <span>{avg ? `P ${fmtNum(avg.protein)} · C ${fmtNum(avg.carbs)} · F ${fmtNum(avg.fat)} g` : 'No food logged'}</span>
-                <span>{r.workouts.sessions ? `${r.workouts.sessions} workout${r.workouts.sessions > 1 ? 's' : ''} · ${fmtDuration(r.workouts.totalMinutes)}` : 'No workouts'}</span>
-                {r.weight?.change != null && <span>Weight {fmtSigned(r.weight.change)} kg</span>}
+                <span>{avg ? `蛋白 ${fmtNum(avg.protein)} · 碳水 ${fmtNum(avg.carbs)} · 脂肪 ${fmtNum(avg.fat)} g` : '无饮食记录'}</span>
+                <span>{r.workouts.sessions ? `运动 ${r.workouts.sessions} 次 · ${fmtDuration(r.workouts.totalMinutes)}` : '无运动'}</span>
+                {r.weight?.change != null && <span>体重 {fmtSigned(r.weight.change)} kg</span>}
               </div>
             </li>
           );
         })}
       </ul>
-      <p className="mt-2 text-[11px] text-muted">Averages use days with food logged. Weight change = last − first reading within the period.</p>
+      <p className="mt-2 text-[11px] text-muted">平均值只计算有饮食记录的天数。体重变化 = 期间内最后一次 − 第一次记录。</p>
     </>
   );
 }

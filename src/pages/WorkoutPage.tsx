@@ -14,7 +14,7 @@ import { addDays, formatDateSmart, formatShortDate, startOfWeek } from '../utils
 import { fmtDuration, fmtNum } from '../utils/format';
 import { workoutStats } from '../utils/stats';
 
-const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const DAY_LETTERS = ['一', '二', '三', '四', '五', '六', '日'];
 
 export function WorkoutPage() {
   const today = useToday();
@@ -31,11 +31,11 @@ export function WorkoutPage() {
 
   const header = (
     <PageHeader
-      title="Workout"
-      subtitle="Training log"
+      title="运动"
+      subtitle="训练记录"
       actions={
         <Button variant="primary" size="sm" icon={<Plus size={16} />} onClick={() => setEditing({ record: null })}>
-          Add
+          添加
         </Button>
       }
     />
@@ -56,7 +56,7 @@ export function WorkoutPage() {
       {header}
       <div className="space-y-4">
         <Card glow>
-          <CardHeader title="This week" subtitle={`${formatShortDate(weekStart)} – ${formatShortDate(addDays(weekStart, 6))}`} icon={<CalendarRange size={16} />} />
+          <CardHeader title="本周" subtitle={`${formatShortDate(weekStart)} – ${formatShortDate(addDays(weekStart, 6))}`} icon={<CalendarRange size={16} />} />
           <div className="mb-4 flex justify-between">
             {DAY_LETTERS.map((l, i) => {
               const d = addDays(weekStart, i);
@@ -70,17 +70,17 @@ export function WorkoutPage() {
             })}
           </div>
           <div className="grid grid-cols-3 gap-2 text-center">
-            <Tile label="Sessions" value={String(week.sessions)} />
-            <Tile label="Total time" value={fmtDuration(week.totalMinutes)} />
-            <Tile label="Burned" value={week.sessionsWithCalories ? `${fmtNum(week.caloriesBurned)} kcal` : 'n/a'} />
+            <Tile label="次数" value={String(week.sessions)} />
+            <Tile label="总时长" value={fmtDuration(week.totalMinutes)} />
+            <Tile label="消耗" value={week.sessionsWithCalories ? `${fmtNum(week.caloriesBurned)} kcal` : '未填'} />
           </div>
           {week.sessionsWithCalories > 0 && week.sessionsWithCalories < week.sessions && (
-            <p className="mt-2 text-[11px] text-muted">Calories from {week.sessionsWithCalories} of {week.sessions} sessions (others not entered).</p>
+            <p className="mt-2 text-[11px] text-muted">消耗热量只统计已填写的 {week.sessionsWithCalories}/{week.sessions} 次。</p>
           )}
         </Card>
 
         <Card>
-          <CardHeader title="Previous weeks" />
+          <CardHeader title="前几周" />
           <ul className="divide-y divide-line text-sm">
             {pastWeeks.map(({ from, to, s }) => (
               <li key={from} className="flex items-center justify-between py-2.5">
@@ -88,7 +88,7 @@ export function WorkoutPage() {
                   {formatShortDate(from)} – {formatShortDate(to)}
                 </span>
                 <span className="tabular">
-                  {s.sessions} session{s.sessions === 1 ? '' : 's'} · {fmtDuration(s.totalMinutes)}
+                  {s.sessions} 次 · {fmtDuration(s.totalMinutes)}
                 </span>
               </li>
             ))}
@@ -96,16 +96,16 @@ export function WorkoutPage() {
         </Card>
 
         <div>
-          <h2 className="mb-2 px-1 text-[15px] font-semibold">History</h2>
+          <h2 className="mb-2 px-1 text-[15px] font-semibold">历史记录</h2>
           {byDate.length === 0 ? (
             <Card>
               <EmptyState
                 icon={<Dumbbell size={22} />}
-                title="No workouts yet"
-                message="Log gym sessions, basketball, swimming, runs and more."
+                title="还没有运动记录"
+                message="可以记录健身、篮球、游泳、跑步等。"
                 action={
                   <Button variant="primary" icon={<Plus size={16} />} onClick={() => setEditing({ record: null })}>
-                    Add workout
+                    添加运动
                   </Button>
                 }
               />
@@ -126,7 +126,7 @@ export function WorkoutPage() {
               ))}
               {byDate.length > visibleDays && (
                 <Button block onClick={() => setVisibleDays((n) => n + 20)}>
-                  Show older workouts
+                  显示更早的记录
                 </Button>
               )}
             </div>

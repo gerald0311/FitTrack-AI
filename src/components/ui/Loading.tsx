@@ -1,4 +1,4 @@
-export function Loading({ label = 'Loading…' }: { label?: string }) {
+export function Loading({ label = '加载中…' }: { label?: string }) {
   return (
     <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted" role="status">
       <span className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-transparent" aria-hidden />

@@ -1,12 +1,16 @@
 import { z } from 'zod';
+import { zhCN } from 'zod/locales';
 import { db, type FitTrackDB } from '../db/database';
 import { MEALS, WORKOUT_TYPES, type BackupFile } from '../types';
 import { isISODate, isTimeHM, todayISO } from '../utils/date';
 import { LIMITS } from '../utils/validation';
 
+// Validation messages in Chinese.
+z.config(zhCN());
+
 const id = z.number().int().positive();
-const isoDate = z.string().refine(isISODate, 'invalid date (expected YYYY-MM-DD)');
-const time = z.string().refine(isTimeHM, 'invalid time (expected HH:mm)');
+const isoDate = z.string().refine(isISODate, '日期无效（应为 YYYY-MM-DD）');
+const time = z.string().refine(isTimeHM, '时间无效（应为 HH:mm）');
 const ts = z.number().nonnegative();
 const nullableNum = (min: number, max: number) => z.number().min(min).max(max).nullable();
 const macro = z.number().min(LIMITS.macro.min).max(LIMITS.macro.max);
@@ -109,7 +113,7 @@ export type ParseResult = { ok: true; backup: BackupFile; counts: BackupCounts }
 function uniqueIds(list: { id: number }[], table: string): string | null {
   const seen = new Set<number>();
   for (const r of list) {
-    if (seen.has(r.id)) return `Duplicate id ${r.id} in ${table}`;
+    if (seen.has(r.id)) return `${table} 中有重复的 id ${r.id}`;
     seen.add(r.id);
   }
   return null;
@@ -121,13 +125,13 @@ export function parseBackup(text: string): ParseResult {
   try {
     json = JSON.parse(text);
   } catch {
-    return { ok: false, error: 'This file is not valid JSON.' };
+    return { ok: false, error: '这个文件不是有效的 JSON。' };
   }
   const res = backupSchema.safeParse(json);
   if (!res.success) {
     const issue = res.error.issues[0];
     const where = issue.path.join('.');
-    return { ok: false, error: `Invalid backup file${where ? ` at "${where}"` : ''}: ${issue.message}` };
+    return { ok: false, error: `备份文件无效${where ? `（位置：${where}）` : ''}：${issue.message}` };
   }
   const { data } = res.data;
   for (const [name, list] of Object.entries({ weights: data.weights, foods: data.foods, savedFoods: data.savedFoods, workouts: data.workouts, exercises: data.exercises })) {
@@ -136,7 +140,7 @@ export function parseBackup(text: string): ParseResult {
   }
   const workoutIds = new Set(data.workouts.map((w) => w.id));
   const orphan = data.exercises.find((e) => !workoutIds.has(e.workoutId));
-  if (orphan) return { ok: false, error: `Exercise "${orphan.name}" refers to a workout that is not in the file.` };
+  if (orphan) return { ok: false, error: `动作“${orphan.name}”对应的运动记录不在文件里。` };
 
   return {
     ok: true,
@@ -201,7 +205,7 @@ export async function exportBackupFile(): Promise<'shared' | 'downloaded' | 'can
   const isTouchApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (isTouchApple && nav.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: 'FitTrack AI backup' });
+      await navigator.share({ files: [file], title: 'FitTrack AI 备份' });
       return 'shared';
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') return 'cancelled';

@@ -8,9 +8,9 @@ interface Props {
 }
 
 export const MACROS = [
-  { key: 'protein', label: 'Protein', color: 'var(--color-protein)', target: 'proteinTarget' },
-  { key: 'carbs', label: 'Carbs', color: 'var(--color-carbs)', target: 'carbTarget' },
-  { key: 'fat', label: 'Fat', color: 'var(--color-fat)', target: 'fatTarget' },
+  { key: 'protein', label: '蛋白质', color: 'var(--color-protein)', target: 'proteinTarget' },
+  { key: 'carbs', label: '碳水', color: 'var(--color-carbs)', target: 'carbTarget' },
+  { key: 'fat', label: '脂肪', color: 'var(--color-fat)', target: 'fatTarget' },
 ] as const;
 
 export function NutritionSummary({ totals, settings }: Props) {
@@ -21,20 +21,20 @@ export function NutritionSummary({ totals, settings }: Props) {
       <Ring value={totals.calories} target={target} size={124} stroke={11}>
         <div>
           <p className="text-2xl font-bold tabular leading-none">{fmtNum(totals.calories)}</p>
-          <p className="mt-1 text-[11px] text-muted">{target ? `of ${fmtNum(target)} kcal` : 'kcal eaten'}</p>
+          <p className="mt-1 text-[11px] text-muted">{target ? `目标 ${fmtNum(target)} kcal` : '已摄入 kcal'}</p>
         </div>
       </Ring>
       <div className="min-w-0 flex-1 space-y-3">
         <p className="text-sm text-muted">
           {remaining === null ? (
-            'No calorie target set'
+            '未设置热量目标'
           ) : remaining >= 0 ? (
             <>
-              <span className="font-semibold text-white tabular">{fmtNum(remaining)}</span> kcal left
+              还剩 <span className="font-semibold text-white tabular">{fmtNum(remaining)}</span> kcal
             </>
           ) : (
             <>
-              <span className="font-semibold text-rose-300 tabular">{fmtNum(-remaining)}</span> kcal over
+              超出 <span className="font-semibold text-rose-300 tabular">{fmtNum(-remaining)}</span> kcal
             </>
           )}
         </p>
