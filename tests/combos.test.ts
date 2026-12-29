@@ -31,17 +31,17 @@ describe('built-in combos', () => {
     expect(t.calories).toBe(455);
     expect(t.protein).toBeCloseTo(36, 0);
   });
-  it('red rice + chicken lunch ≈ 475 kcal / 44 g protein', () => {
-    const t = total('rice-chicken'); // 249 + 192 + 34
-    expect(t.calories).toBe(475);
+  it('red rice + chicken lunch ≈ 563 kcal / 44 g protein (incl. 10 g olive oil)', () => {
+    const t = total('rice-chicken'); // 249 + 192 + 34 + 88
+    expect(t.calories).toBe(563);
     expect(t.protein).toBeCloseTo(43.7, 1);
   });
   it('adds every item as its own food entry', async () => {
     const c = BUILTIN_COMBOS.find((x) => x.key === 'noodle-salmon')!;
     const n = await addComboToDiary('2026-12-30', 'lunch', c.items.map((item) => ({ item, amount: item.amount })));
-    expect(n).toBe(3);
+    expect(n).toBe(4);
     const rows = await db.foods.where('date').equals('2026-12-30').toArray();
-    expect(rows.map((r) => r.serving)).toEqual(['1 包 (70 g)', '200 g', '100 g']);
-    expect(sumNutrition(rows).calories).toBe(254 + 416 + 13);
+    expect(rows.map((r) => r.serving)).toEqual(['1 包 (70 g)', '200 g', '100 g', '10 g']);
+    expect(sumNutrition(rows).calories).toBe(254 + 416 + 13 + 88);
   });
 });

@@ -1,18 +1,15 @@
-import { BookmarkPlus, Library, Trash2 } from 'lucide-react';
+import { BookmarkPlus, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useConfirm, useToast } from '../../components/feedback/context';
 import { Button } from '../../components/ui/Button';
 import { TextField } from '../../components/ui/Field';
 import { Sheet } from '../../components/ui/Sheet';
-import { useSavedFoods } from '../../hooks/useData';
 import { useSubmit } from '../../hooks/useSubmit';
 import { addFood, deleteFood, updateFood, upsertSavedFoodByName } from '../../services/foodService';
 import { MEALS, type FoodRecord, type Meal } from '../../types';
 import { nowTime, todayISO } from '../../utils/date';
 import { MEAL_LABELS, suggestMeal } from '../../utils/labels';
 import { checkDate, checkText, hasErrors } from '../../utils/validation';
-import { FoodPicker, type PickableFood } from './FoodPicker';
-import { defaultAmount, maxAmount, portion } from '../../utils/portion';
 import { emptyNutritionText, NutritionFields, type NutritionText } from './NutritionFields';
 import { nutritionToText, parseNutrition } from './parseNutrition';
 
@@ -36,38 +33,13 @@ function FoodFormBody({ record, defaultDate, defaultMeal, onDone }: { record: Fo
   const toast = useToast();
   const confirm = useConfirm();
   const [busy, run] = useSubmit();
-  const saved = useSavedFoods();
   const [meal, setMeal] = useState<Meal>(record?.meal ?? defaultMeal ?? suggestMeal(Number(nowTime().slice(0, 2))));
   const [date, setDate] = useState(record?.date ?? defaultDate ?? todayISO());
   const [name, setName] = useState(record?.name ?? '');
   const [serving, setServing] = useState(record?.serving ?? '');
   const [nut, setNut] = useState<NutritionText>(record ? nutritionToText(record) : emptyNutritionText);
   const [saveToLibrary, setSaveToLibrary] = useState(false);
-  const [picker, setPicker] = useState(false);
-  const [base, setBase] = useState<PickableFood | null>(null);
-  const [qty, setQty] = useState('1');
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
-
-  const applyQty = (food: PickableFood, q: number) => {
-    const p = portion(food, q);
-    setNut(nutritionToText(p.nutrition));
-    setServing(p.serving);
-  };
-
-  const pick = (food: PickableFood) => {
-    setBase(food);
-    const q = defaultAmount(food);
-    setQty(String(q));
-    setName(food.name);
-    applyQty(food, q);
-    setPicker(false);
-  };
-
-  const changeQty = (v: string) => {
-    setQty(v);
-    const q = Number(v.replace(',', '.'));
-    if (base && Number.isFinite(q) && q > 0 && q <= maxAmount(base)) applyQty(base, q);
-  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -78,7 +50,7 @@ function FoodFormBody({ record, defaultDate, defaultMeal, onDone }: { record: Fo
     const value = parsed.value;
     void run(async () => {
       try {
-        const input = { date, meal, name, serving, ...value, savedFoodId: base ? base.id : record?.savedFoodId };
+        const input = { date, meal, name, serving, ...value, savedFoodId: record?.savedFoodId };
         if (record?.id !== undefined) await updateFood(record.id, input);
         else await addFood(input);
         if (saveToLibrary) await upsertSavedFoodByName({ name, serving, ...value });
@@ -102,8 +74,6 @@ function FoodFormBody({ record, defaultDate, defaultMeal, onDone }: { record: Fo
     });
   };
 
-  if (picker) return <FoodPicker saved={saved} onPick={pick} onBack={() => setPicker(false)} />;
-
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
       <div className="grid grid-cols-4 gap-1.5 rounded-2xl bg-surface-2 p-1" role="radiogroup" aria-label="餐次">
@@ -120,23 +90,6 @@ function FoodFormBody({ record, defaultDate, defaultMeal, onDone }: { record: Fo
           </button>
         ))}
       </div>
-
-      <Button block icon={<Library size={16} />} onClick={() => setPicker(true)}>
-        从食物列表选择（含马来西亚常见食物）
-      </Button>
-
-      {base && (
-        <div className="flex items-center gap-3 rounded-2xl border border-accent/20 bg-accent/5 px-4 py-2.5">
-          <p className="min-w-0 flex-1 truncate text-sm">
-            已选择：<span className="font-medium">{base.name}</span>
-          </p>
-          <label className="flex items-center gap-2 text-sm text-muted">
-            {!base.unit && '×'}
-            <input inputMode="decimal" value={qty} onChange={(e) => changeQty(e.target.value)} aria-label={base.unit ? (base.unit === 'ml' ? '毫升' : '克数') : '份数'} className="h-9 w-16 rounded-xl border border-line bg-surface-2 px-2 text-center text-white outline-none" />
-            {base.unit && base.unit}
-          </label>
-        </div>
-      )}
 
       <TextField label="食物名称" value={name} onChange={(e) => setName(e.target.value)} error={errors.name} placeholder="例如 椰浆饭" autoComplete="off" />
       <div className="grid grid-cols-2 gap-3">

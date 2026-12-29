@@ -8,8 +8,8 @@ import type { Nutrition } from '../types';
  *          https://www.healthxchange.sg — the same hawker dishes are common in Malaysia.
  * - 'usda' USDA FoodData Central standard reference values.
  * - 'est'  Calories and sugar from HealthXchange; protein/fat estimated to match the calories.
- *          (V-Soy no-sugar: estimated from the regular version minus its sugar — check the carton.)
- * - 'label' Product label (Youmee plain noodles: 362 kcal / 100 g).
+ *          (Whey: typical 30 g scoop; brands differ — edit after adding.)
+ * - 'label' Product label (Youmee plain noodles: 362 kcal / 100 g; V-Soy Multigrain No Sugar ≈ 41 kcal / 100 ml).
  * - 'cofid' UK Composition of Foods (raw red rice).
  *
  * Items with `unit` are per 100 g / 100 ml: the form then asks for grams/ml instead of servings.
@@ -36,9 +36,9 @@ type Row = [string, string, number, number, number, number, FoodCategory, Catalo
 const ROWS: Row[] = [
   // 健身常用 (per 100 g / ml unless a serving is given)
   ['燕麦片（干）Rolled Oats', '100 g', 379, 13.2, 6.5, 67.7, '健身常用', 'usda', 'g'],
-  ['乳清蛋白粉 Whey Protein', '1 勺 (30 g)', 120, 24, 1.5, 3, '健身常用', 'est'],
+  ['乳清蛋白粉（MMX 等）Whey Protein', '1 勺 (30 g)', 120, 24, 1.5, 3, '健身常用', 'est'],
   ['蓝莓 Blueberries', '100 g', 57, 0.7, 0.3, 14.5, '健身常用', 'usda', 'g'],
-  ['V-Soy 多谷物豆奶（无糖）Multigrain No Sugar', '100 ml', 41, 2.4, 2.8, 1.7, '健身常用', 'est', 'ml'],
+  ['V-Soy 多谷物豆奶（无糖）Multigrain No Sugar', '100 ml', 41, 2.4, 2.8, 1.7, '健身常用', 'label', 'ml'],
   ['红米（生）Red Rice, raw', '100 g', 356, 7, 2.9, 80, '健身常用', 'cofid', 'g'],
   ['鸡胸肉（生，去皮）Chicken Breast, raw', '100 g', 120, 22.5, 2.6, 0, '健身常用', 'usda', 'g'],
   ['Youmee 无油炸面（原味）Air-Dried Noodles', '1 包 (70 g)', 254, 9.8, 1.4, 53.2, '健身常用', 'label'],
@@ -47,6 +47,8 @@ const ROWS: Row[] = [
   ['鱼片（生，白肉鱼）Fish Fillet, raw', '100 g', 96, 20.1, 1.7, 0, '健身常用', 'usda', 'g'],
   ['西兰花 Broccoli', '100 g', 34, 2.8, 0.4, 6.6, '健身常用', 'usda', 'g'],
   ['青菜（小白菜 / 菜心）Leafy Greens', '100 g', 13, 1.5, 0.2, 2.2, '健身常用', 'usda', 'g'],
+  // 1 汤匙 ≈ 13.5 g, 1 茶匙 ≈ 4.5 g
+  ['橄榄油 Olive Oil', '100 g', 884, 0, 100, 0, '健身常用', 'usda', 'g'],
 
   // 饭类
   ['椰浆饭 Nasi Lemak', '1 包 (210 g)', 494, 13, 14, 80, '饭类', 'hx'],

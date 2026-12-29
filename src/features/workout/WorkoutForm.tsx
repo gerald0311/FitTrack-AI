@@ -1,4 +1,4 @@
-import { Calculator, Copy, ListChecks, Plus, Trash2, X } from 'lucide-react';
+import { ChevronDown, Copy, ListChecks, Plus, Trash2, X } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import { useConfirm, useToast } from '../../components/feedback/context';
 import { Button } from '../../components/ui/Button';
@@ -74,6 +74,9 @@ function WorkoutFormBody({ record, prefill, initialExercises, onDone }: { record
   const history = useMemo(() => (allWorkouts && allExercises ? exerciseHistory(allWorkouts, allExercises) : null), [allWorkouts, allExercises]);
   const lastSameType = (allWorkouts ?? []).find((w) => w.type === type && w.id !== record?.id);
   const [calories, setCalories] = useState(record?.caloriesBurned != null ? String(record.caloriesBurned) : '');
+  // New workouts: calories follow the estimate until the user types their own number.
+  const [caloriesTouched, setCaloriesTouched] = useState(!!record);
+  const [more, setMore] = useState(false);
   const [notes, setNotes] = useState(record?.notes ?? '');
   const [rows, setRows] = useState<ExerciseRow[]>(() =>
     initialExercises.length
@@ -97,10 +100,17 @@ function WorkoutFormBody({ record, prefill, initialExercises, onDone }: { record
 
   const setRow = (key: number, patch: Partial<ExerciseRow>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
 
+  const durN = Number(duration);
+  const estimate = bodyWeight && Number.isInteger(durN) && durN > 0 ? estimateBurn(type, title, intensity, durN, bodyWeight) : null;
+  const met = metFor(type, title, intensity);
+  function effectiveCalories(): string {
+    return caloriesTouched ? calories : estimate !== null ? String(estimate) : '';
+  }
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const [dur, durErr] = checkNumber(duration, { label: '时长', required: true, integer: true, ...LIMITS.duration });
-    const [kcal, kcalErr] = checkNumber(calories, { label: '热量', ...LIMITS.burned });
+    const [kcal, kcalErr] = checkNumber(effectiveCalories(), { label: '热量', ...LIMITS.burned });
     const errs: Record<string, string | undefined> = {
       date: checkDate(date),
       duration: durErr,
@@ -148,12 +158,6 @@ function WorkoutFormBody({ record, prefill, initialExercises, onDone }: { record
     });
   };
 
-  const durN = Number(duration);
-  const estimate = bodyWeight && Number.isInteger(durN) && durN > 0 ? estimateBurn(type, title, intensity, durN, bodyWeight) : null;
-  const met = metFor(type, title, intensity);
-  const applyEstimate = () => {
-    if (estimate !== null) setCalories(String(estimate));
-  };
   const copyLast = () => {
     if (!lastSameType) return;
     setTitle(lastSameType.title);
@@ -171,7 +175,7 @@ function WorkoutFormBody({ record, prefill, initialExercises, onDone }: { record
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
       <div>
-        <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted">运动类型</p>
+        <p className="mb-1.5 text-xs font-medium text-muted">运动类型</p>
         <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="运动类型">
           {WORKOUT_TYPES.map((t) => (
             <button
@@ -195,63 +199,83 @@ function WorkoutFormBody({ record, prefill, initialExercises, onDone }: { record
         </Button>
       )}
 
-      <TextField
-        label={type === 'other' ? '运动名称' : '标题（选填）'}
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        error={errors.title}
-        placeholder={type === 'strength' ? '例如 胸肩训练' : type === 'other' ? '例如 羽毛球' : '例如 傍晚训练'}
-      />
-      {titleChips.length > 0 && (
-        <div className="no-scrollbar -mx-5 -mt-2 flex gap-2 overflow-x-auto px-5" aria-label="常见选项">
-          {titleChips.map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setTitle(t)}
-              className={`h-8 shrink-0 rounded-full px-3 text-[13px] transition ${title === t ? 'bg-accent/15 text-accent' : 'bg-surface-2 text-muted'}`}
-            >
-              {t}
+      {type === 'other' && (
+        <>
+          <TextField label="运动名称" value={title} onChange={(e) => setTitle(e.target.value)} error={errors.title} placeholder="例如 羽毛球" />
+        {titleChips.length > 0 && (
+          <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5" aria-label="常见选项">
+            {titleChips.map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTitle(t)}
+                className={`h-8 shrink-0 rounded-full px-3 text-[13px] transition ${title === t ? 'bg-accent/15 text-accent' : 'bg-surface-2 text-muted'}`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        )}
+        </>
+      )}
+
+      <div>
+        <NumberField label="时长" suffix="分钟" integer value={duration} onChange={(e) => setDuration(e.target.value)} error={errors.duration} placeholder="例如 60" />
+        <div className="mt-2 grid grid-cols-5 gap-1.5">
+          {[30, 45, 60, 90, 120].map((m) => (
+            <button key={m} type="button" onClick={() => setDuration(String(m))} className={`h-9 rounded-xl text-sm ${durN === m ? 'bg-accent/15 font-semibold text-accent' : 'bg-surface-2 text-muted'}`}>
+              {m}
             </button>
           ))}
         </div>
-      )}
-      <div className="grid grid-cols-2 gap-3">
-        <TextField label="日期" type="date" value={date} onChange={(e) => setDate(e.target.value)} error={errors.date} />
-        <NumberField label="时长" suffix="分钟" integer value={duration} onChange={(e) => setDuration(e.target.value)} error={errors.duration} placeholder="45" />
       </div>
+
       <div>
-        <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted">强度</p>
+        <p className="mb-1.5 text-xs font-medium text-muted">强度</p>
         <Segmented label="强度" value={intensity} onChange={setIntensity} options={(['light', 'moderate', 'vigorous'] as const).map((v) => ({ value: v, label: INTENSITY_LABELS[v] }))} />
         {type !== 'other' && <p className="mt-1 text-[11px] text-muted">{TYPE_METS[type].note}</p>}
       </div>
-      <div className="flex items-start gap-2">
+
+      <div>
         <NumberField
-          className="flex-1"
-          label="消耗热量（选填）"
+          label="消耗热量"
           suffix="kcal"
-          value={calories}
-          onChange={(e) => setCalories(e.target.value)}
+          value={effectiveCalories()}
+          onChange={(e) => {
+            setCaloriesTouched(true);
+            setCalories(e.target.value);
+          }}
           error={errors.calories}
           hint={
             estimate !== null
-              ? `估算约 ${estimate} kcal（MET ${met} × ${bodyWeight} kg × ${durN} 分钟）`
+              ? !caloriesTouched
+                ? `自动估算：MET ${met} × ${bodyWeight} kg × ${durN} 分钟，可以改`
+                : `估算约 ${estimate} kcal`
               : !bodyWeight
-                ? '记录体重后可以估算消耗。'
+                ? '记录体重后会自动估算。选填。'
                 : met === null
-                  ? '这项运动没有标准 MET 数值，请自己填写（或留空）。'
-                  : '填好时长后可以估算。'
+                  ? '这项运动没有标准数值，可以自己填，或留空。'
+                  : '填好时长后会自动估算。'
           }
           placeholder="—"
         />
-        <Button className="mt-[22px] h-12" icon={<Calculator size={16} />} onClick={applyEstimate} disabled={estimate === null}>
-          估算
-        </Button>
+        {caloriesTouched && estimate !== null && calories !== String(estimate) && (
+          <button
+            type="button"
+            onClick={() => {
+              setCaloriesTouched(false);
+              setCalories('');
+            }}
+            className="mt-1 text-xs text-accent"
+          >
+            改用估算值 {estimate} kcal
+          </button>
+        )}
       </div>
 
       {type === 'strength' && (
         <div>
-          <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted">训练动作</p>
+          <p className="mb-1.5 text-xs font-medium text-muted">训练动作</p>
           <div className="space-y-2.5">
             {rows.map((r, i) => (
               <div key={r.key} className={`rounded-2xl border bg-surface-2 p-3 ${errors[`ex-${r.key}`] ? 'border-rose-500/50' : 'border-line'}`}>
@@ -287,7 +311,7 @@ function WorkoutFormBody({ record, prefill, initialExercises, onDone }: { record
                     </label>
                   ))}
                 </div>
-                <input value={r.notes} onChange={(e) => setRow(r.key, { notes: e.target.value })} placeholder="备注（选填）" aria-label={`动作 ${i + 1} 备注`} className="mt-2 h-10 w-full rounded-xl bg-surface-3 px-3 outline-none placeholder:text-white/25" />
+                {r.notes && <input value={r.notes} onChange={(e) => setRow(r.key, { notes: e.target.value })} placeholder="备注（选填）" aria-label={`动作 ${i + 1} 备注`} className="mt-2 h-10 w-full rounded-xl bg-surface-3 px-3 outline-none placeholder:text-white/25" />}
                 {errors[`ex-${r.key}`] && <p className="mt-1.5 text-xs text-rose-300">{errors[`ex-${r.key}`]}</p>}
               </div>
             ))}
@@ -303,7 +327,44 @@ function WorkoutFormBody({ record, prefill, initialExercises, onDone }: { record
         </div>
       )}
 
-      <TextArea label="备注（选填）" value={notes} onChange={(e) => setNotes(e.target.value)} error={errors.notes} placeholder="今天练得怎么样？" />
+      <div className="rounded-2xl border border-line">
+        <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more || !!errors.date} className="flex w-full items-center justify-between px-4 py-3 text-left text-sm">
+          <span>
+            更多选项
+            <span className="block text-xs text-muted">
+              日期：{formatDateSmart(date)}
+              {type !== 'other' && title ? ` · ${title}` : ''}
+              {notes ? ' · 有备注' : ''}
+            </span>
+          </span>
+          <ChevronDown size={18} className={`text-muted transition ${more ? 'rotate-180' : ''}`} />
+        </button>
+        {(more || !!errors.date || !!errors.title || !!errors.notes) && (
+          <div className="space-y-4 border-t border-line p-4">
+            <TextField label="日期" type="date" value={date} onChange={(e) => setDate(e.target.value)} error={errors.date} />
+            {type !== 'other' && (
+              <>
+                <TextField label="标题（选填）" value={title} onChange={(e) => setTitle(e.target.value)} error={errors.title} placeholder={type === 'strength' ? '例如 胸肩训练' : '例如 傍晚训练'} />
+                {titleChips.length > 0 && (
+                  <div className="no-scrollbar -mx-4 -mt-2 flex gap-2 overflow-x-auto px-4" aria-label="常见选项">
+                    {titleChips.map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setTitle(t)}
+                        className={`h-8 shrink-0 rounded-full px-3 text-[13px] transition ${title === t ? 'bg-accent/15 text-accent' : 'bg-surface-2 text-muted'}`}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+            <TextArea label="备注（选填）" value={notes} onChange={(e) => setNotes(e.target.value)} error={errors.notes} placeholder="今天练得怎么样？" />
+          </div>
+        )}
+      </div>
 
       <div className="flex gap-2 pt-1">
         {record && <Button variant="danger" onClick={remove} icon={<Trash2 size={16} />} aria-label="删除运动" disabled={busy} />}
