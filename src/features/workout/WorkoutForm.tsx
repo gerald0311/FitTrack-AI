@@ -1,4 +1,4 @@
-import { Plus, Trash2, X } from 'lucide-react';
+import { ListChecks, Plus, Trash2, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useConfirm, useToast } from '../../components/feedback/context';
 import { Button } from '../../components/ui/Button';
@@ -10,6 +10,8 @@ import { WORKOUT_TYPES, type WorkoutExercise, type WorkoutRecord, type WorkoutTy
 import { todayISO } from '../../utils/date';
 import { WORKOUT_LABELS } from '../../utils/labels';
 import { checkDate, checkNumber, checkText, hasErrors, LIMITS } from '../../utils/validation';
+import { OTHER_ACTIVITIES, TITLE_SUGGESTIONS } from '../../data/exerciseCatalog';
+import { ExercisePicker } from './ExercisePicker';
 import { WorkoutIcon } from './workoutIcons';
 
 interface Props {
@@ -56,6 +58,19 @@ function WorkoutFormBody({ record, initialExercises, onDone }: { record: Workout
       : [blankRow()],
   );
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
+  const [exPicker, setExPicker] = useState(false);
+
+  const isBlank = (r: ExerciseRow) => !r.name.trim() && !r.sets && !r.reps && !r.weightKg && !r.notes.trim();
+  const toggleExercise = (name: string) =>
+    setRows((rs) => {
+      if (rs.some((r) => r.name.trim() === name)) {
+        const left = rs.filter((r) => r.name.trim() !== name);
+        return left.length ? left : [blankRow()];
+      }
+      const kept = rs.filter((r) => !isBlank(r));
+      return [...kept, { ...blankRow(), name }];
+    });
+  const titleChips = type === 'other' ? OTHER_ACTIVITIES : (TITLE_SUGGESTIONS[type] ?? []);
 
   const setRow = (key: number, patch: Partial<ExerciseRow>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
 
@@ -110,6 +125,8 @@ function WorkoutFormBody({ record, initialExercises, onDone }: { record: Workout
     });
   };
 
+  if (exPicker) return <ExercisePicker selected={rows.map((r) => r.name)} onToggle={toggleExercise} onDone={() => setExPicker(false)} />;
+
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
       <div>
@@ -138,6 +155,20 @@ function WorkoutFormBody({ record, initialExercises, onDone }: { record: Workout
         error={errors.title}
         placeholder={type === 'strength' ? '例如 胸肩训练' : type === 'other' ? '例如 羽毛球' : '例如 傍晚训练'}
       />
+      {titleChips.length > 0 && (
+        <div className="no-scrollbar -mx-5 -mt-2 flex gap-2 overflow-x-auto px-5" aria-label="常见选项">
+          {titleChips.map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTitle(t)}
+              className={`h-8 shrink-0 rounded-full px-3 text-[13px] transition ${title === t ? 'bg-accent/15 text-accent' : 'bg-surface-2 text-muted'}`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3">
         <TextField label="日期" type="date" value={date} onChange={(e) => setDate(e.target.value)} error={errors.date} />
         <NumberField label="时长" suffix="分钟" integer value={duration} onChange={(e) => setDuration(e.target.value)} error={errors.duration} placeholder="45" />
@@ -176,9 +207,14 @@ function WorkoutFormBody({ record, initialExercises, onDone }: { record: Workout
               </div>
             ))}
           </div>
-          <Button size="sm" className="mt-2.5" icon={<Plus size={16} />} onClick={() => setRows((rs) => [...rs, blankRow()])}>
-            添加动作
-          </Button>
+          <div className="mt-2.5 flex gap-2">
+            <Button size="sm" variant="primary" icon={<ListChecks size={16} />} onClick={() => setExPicker(true)}>
+              从动作库选择
+            </Button>
+            <Button size="sm" icon={<Plus size={16} />} onClick={() => setRows((rs) => [...rs, blankRow()])}>
+              手动添加
+            </Button>
+          </div>
         </div>
       )}
 
