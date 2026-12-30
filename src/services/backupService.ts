@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { zhCN } from 'zod/locales';
 import { db, type FitTrackDB } from '../db/database';
-import { MEALS, WORKOUT_TYPES, type BackupFile } from '../types';
+import { FOOD_GROUPS, MEALS, WORKOUT_TYPES, type BackupFile } from '../types';
 
 const intensity = z.enum(['light', 'moderate', 'vigorous']);
 import { isISODate, isTimeHM, todayISO } from '../utils/date';
@@ -80,6 +80,9 @@ const savedFoodSchema = z.object({
   id,
   name: z.string().min(1).max(120),
   serving: z.string().max(60),
+  unit: z.enum(['g', 'ml']).optional(),
+  group: z.enum(FOOD_GROUPS).optional(),
+  source: z.enum(['manual', 'ai']).optional(),
   ...nutrition,
   createdAt: ts,
   updatedAt: ts,

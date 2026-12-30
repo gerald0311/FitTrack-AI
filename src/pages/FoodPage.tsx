@@ -17,7 +17,7 @@ import { useFoodsOn, useSavedFoods, useSettings } from '../hooks/useData';
 import { useSubmit } from '../hooks/useSubmit';
 import { useToday } from '../hooks/useToday';
 import { copyFoods } from '../services/foodService';
-import { MEALS, type FoodRecord, type Meal, type SavedFood } from '../types';
+import { FOOD_GROUPS, MEALS, type FoodRecord, type Meal, type SavedFood } from '../types';
 import { addDays, nowTime } from '../utils/date';
 import { fmtNum } from '../utils/format';
 import { MEAL_LABELS, suggestMeal } from '../utils/labels';
@@ -145,24 +145,34 @@ function Library({ onBack }: { onBack: () => void }) {
         <Loading />
       ) : saved.length === 0 ? (
         <Card>
-          <EmptyState icon={<BookOpen size={22} />} title="还没有自己的常用食物" message="App 已经内置了常见食物和套餐。这里放你自己的食物，例如某个牌子的零食。" />
+          <EmptyState icon={<BookOpen size={22} />} title="还没有自己的常用食物" message="拍照估算后勾选「存食物单」，或按右上角「新增」。存进来的食物会按 主食 / 蛋白质 / 蔬菜 分类，记饮食时可以自由组合。" />
         </Card>
       ) : (
-        <Card>
-          <ul className="-my-2 divide-y divide-line">
-            {saved.map((f) => (
-              <li key={f.id}>
-                <button type="button" onClick={() => setSheet({ food: f })} className="flex w-full items-center justify-between gap-3 py-3 text-left active:opacity-70">
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">{f.name}</span>
-                    <span className="block truncate text-xs text-muted">{f.serving || '1 份'}</span>
-                  </span>
-                  <span className="shrink-0 text-sm font-semibold tabular">{fmtNum(f.calories)} kcal</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Card>
+        <div className="space-y-3">
+          {FOOD_GROUPS.filter((g) => saved.some((f) => (f.group ?? '其他') === g)).map((g) => (
+            <Card key={g}>
+              <h2 className="mb-1 text-sm font-semibold">{g}</h2>
+              <ul className="-mb-2 divide-y divide-line">
+                {saved
+                  .filter((f) => (f.group ?? '其他') === g)
+                  .map((f) => (
+                    <li key={f.id}>
+                      <button type="button" onClick={() => setSheet({ food: f })} className="flex w-full items-center justify-between gap-3 py-3 text-left active:opacity-70">
+                        <span className="min-w-0">
+                          <span className="flex items-center gap-1.5">
+                            <span className="truncate font-medium">{f.name}</span>
+                            {f.source === 'ai' && <span className="shrink-0 rounded bg-accent/15 px-1 text-[10px] text-accent">AI</span>}
+                          </span>
+                          <span className="block truncate text-xs text-muted">每 {f.unit ? `100 ${f.unit}` : f.serving || '1 份'}</span>
+                        </span>
+                        <span className="shrink-0 text-sm font-semibold tabular">{fmtNum(f.calories)} kcal</span>
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            </Card>
+          ))}
+        </div>
       )}
       <SavedFoodSheet open={!!sheet} food={sheet?.food} onClose={() => setSheet(null)} />
     </>

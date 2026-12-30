@@ -17,6 +17,7 @@ import { nowTime, todayISO } from '../utils/date';
 import { fmtNum } from '../utils/format';
 import { weightSummary } from '../utils/stats';
 import { GoalSheet } from '../features/goal/GoalSheet';
+import { AiSettingsCard } from '../features/ai/AiSettingsCard';
 import { GOAL_LABELS, ACTIVITY_FACTORS } from '../utils/energy';
 import { Target } from 'lucide-react';
 import { checkNumber, hasErrors, LIMITS } from '../utils/validation';
@@ -40,6 +41,7 @@ export function SettingsPage() {
       ) : (
         <div className="space-y-4">
           <GoalCard settings={settings} />
+          <AiSettingsCard />
           <ProfileForm key={settings.updatedAt} settings={settings} latestWeight={weightSummary(weights).latest?.weight ?? null} />
           <DataCard />
           <InstallCard />

@@ -78,10 +78,18 @@ export interface FoodRecord extends Nutrition {
   updatedAt: number;
 }
 
+/** Groups for the personal food list, so a meal can be built from 主食 + 蛋白质 + 蔬菜 … */
+export const FOOD_GROUPS = ['主食', '蛋白质', '蔬菜', '水果', '饮品', '油酱', '其他'] as const;
+export type FoodGroup = (typeof FOOD_GROUPS)[number];
+
 export interface SavedFood extends Nutrition {
   id?: number;
   name: string;
   serving: string;
+  /** When set, nutrition is per 100 g / ml (e.g. foods saved from an AI photo estimate). */
+  unit?: 'g' | 'ml';
+  group?: FoodGroup;
+  source?: 'manual' | 'ai';
   createdAt: number;
   updatedAt: number;
 }

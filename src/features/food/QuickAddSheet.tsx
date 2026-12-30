@@ -1,4 +1,4 @@
-import { ChevronRight, Layers, PenLine, Search, Trash2 } from 'lucide-react';
+import { Camera, Check, ChevronRight, Layers, PenLine, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useConfirm, useToast } from '../../components/feedback/context';
 import { Button } from '../../components/ui/Button';
@@ -9,11 +9,13 @@ import { useMealCombos, useSavedFoods } from '../../hooks/useData';
 import { useSubmit } from '../../hooks/useSubmit';
 import { deleteCombo } from '../../services/comboService';
 import { addFood } from '../../services/foodService';
-import { MEALS, type ComboItem, type Meal } from '../../types';
+import { FOOD_GROUPS, MEALS, type ComboItem, type FoodGroup, type Meal } from '../../types';
 import { fmtNum } from '../../utils/format';
 import { MEAL_LABELS } from '../../utils/labels';
 import { defaultAmount, maxAmount, portion } from '../../utils/portion';
 import { ComboEditor, shortName, totalOf, type Chosen } from './ComboEditor';
+import { PhotoEstimate } from '../ai/PhotoEstimate';
+import { getAiConfig } from '../../services/aiService';
 import { FoodPicker, type PickableFood } from './FoodPicker';
 
 interface Props {
@@ -25,23 +27,35 @@ interface Props {
   onManual: (meal: Meal) => void;
 }
 
-type Step = { kind: 'browse' } | { kind: 'combo'; combo: Chosen } | { kind: 'food'; food: PickableFood } | { kind: 'catalog' };
+type Step = { kind: 'browse' } | { kind: 'combo'; combo: Chosen } | { kind: 'food'; food: PickableFood } | { kind: 'catalog' } | { kind: 'photo' };
+
+export interface Added {
+  name: string;
+  kcal: number;
+}
 
 /** The simple way to log food: pick a combo or a food, set the amount, add. */
 export function QuickAddSheet({ open, onClose, date, meal, onManual }: Props) {
   const [step, setStep] = useState<Step>({ kind: 'browse' });
   const [currentMeal, setCurrentMeal] = useState<Meal>(meal);
   const [lastOpen, setLastOpen] = useState(false);
+  const [added, setAdded] = useState<Added[]>([]);
   // Reset each time the sheet opens.
   if (open !== lastOpen) {
     setLastOpen(open);
     if (open) {
       setStep({ kind: 'browse' });
       setCurrentMeal(meal);
+      setAdded([]);
     }
   }
+  /** Single foods: stay open so a meal can be built from several items (饭 + 肉 + 菜). */
+  const addedOne = (items: Added[]) => {
+    setAdded((a) => [...a, ...items]);
+    setStep({ kind: 'browse' });
+  };
   const back = () => setStep({ kind: 'browse' });
-  const title = step.kind === 'combo' ? step.combo.name : step.kind === 'food' ? '份量' : `添加到${MEAL_LABELS[currentMeal]}`;
+  const title = step.kind === 'combo' ? step.combo.name : step.kind === 'food' ? '份量' : step.kind === 'photo' ? '拍照估算' : `添加到${MEAL_LABELS[currentMeal]}`;
 
   return (
     <Sheet open={open} onClose={onClose} title={title}>
@@ -52,6 +66,9 @@ export function QuickAddSheet({ open, onClose, date, meal, onManual }: Props) {
           onCombo={(combo) => setStep({ kind: 'combo', combo })}
           onFood={(food) => setStep({ kind: 'food', food })}
           onCatalog={() => setStep({ kind: 'catalog' })}
+          onPhoto={() => setStep({ kind: 'photo' })}
+          added={added}
+          onFinish={onClose}
           onManual={() => {
             onClose();
             onManual(currentMeal);
@@ -60,7 +77,8 @@ export function QuickAddSheet({ open, onClose, date, meal, onManual }: Props) {
       )}
       {open && step.kind === 'catalog' && <CatalogStep onPick={(food) => setStep({ kind: 'food', food })} onBack={back} />}
       {open && step.kind === 'combo' && <ComboEditor combo={step.combo} date={date} defaultMeal={currentMeal} onBack={back} onDone={onClose} />}
-      {open && step.kind === 'food' && <AmountStep food={step.food} date={date} meal={currentMeal} onBack={back} onDone={onClose} />}
+      {open && step.kind === 'food' && <AmountStep food={step.food} date={date} meal={currentMeal} onBack={back} onDone={(a) => addedOne([a])} />}
+      {open && step.kind === 'photo' && <PhotoEstimate date={date} meal={currentMeal} onBack={back} onDone={addedOne} />}
     </Sheet>
   );
 }
@@ -78,7 +96,9 @@ interface ComboRow {
   items: ComboItem[];
 }
 
-function Browse({ meal, setMeal, onCombo, onFood, onCatalog, onManual }: { meal: Meal; setMeal: (m: Meal) => void; onCombo: (c: Chosen) => void; onFood: (f: PickableFood) => void; onCatalog: () => void; onManual: () => void }) {
+function Browse({ meal, setMeal, onCombo, onFood, onCatalog, onManual, onPhoto, added, onFinish }: { meal: Meal; setMeal: (m: Meal) => void; onCombo: (c: Chosen) => void; onFood: (f: PickableFood) => void; onCatalog: () => void; onManual: () => void; onPhoto: () => void; added: Added[]; onFinish: () => void }) {
+  const [group, setGroup] = useState<FoodGroup | 'all'>('all');
+  const aiReady = !!getAiConfig().apiKey;
   const mine = useMealCombos();
   const saved = useSavedFoods();
   const confirm = useConfirm();
@@ -92,7 +112,11 @@ function Browse({ meal, setMeal, onCombo, onFood, onCatalog, onManual }: { meal:
     return all.sort((a, b) => Number(b.meal === meal) - Number(a.meal === meal));
   }, [mine, meal]);
 
-  const usual: PickableFood[] = useMemo(() => [...(saved ?? []), ...FOOD_CATALOG.filter((f) => f.category === '健身常用')], [saved]);
+  // My food list: my own foods (incl. AI-saved) + built-in staples, filterable by group.
+  const usual: PickableFood[] = useMemo(() => {
+    const all: PickableFood[] = [...(saved ?? []).map((f) => ({ ...f, group: f.group ?? ('其他' as const) })), ...FOOD_CATALOG.filter((f) => f.group)];
+    return group === 'all' ? all : all.filter((f) => f.group === group);
+  }, [saved, group]);
 
   const results = useMemo(() => {
     if (!q) return null;
@@ -165,6 +189,19 @@ function Browse({ meal, setMeal, onCombo, onFood, onCatalog, onManual }: { meal:
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜索食物或套餐" aria-label="搜索食物或套餐" className="h-12 w-full rounded-2xl border border-line bg-surface-2 pl-11 pr-4 outline-none focus:border-accent/60" />
       </div>
 
+      {!results && (
+        <button type="button" onClick={onPhoto} className="flex w-full items-center gap-3 rounded-2xl border border-accent/25 bg-accent/[0.07] px-4 py-3 text-left active:scale-[0.99]">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-gradient text-black">
+            <Camera size={20} />
+          </span>
+          <span className="flex-1">
+            <span className="block font-semibold">拍照估算热量</span>
+            <span className="block text-xs text-muted">{aiReady ? 'AI 帮你拆成 饭 / 肉 / 菜，估算份量和热量' : '需要先在「设置」里填入 Google Gemini API key'}</span>
+          </span>
+          <ChevronRight size={18} className="text-muted" />
+        </button>
+      )}
+
       {results ? (
         <>
           {results.combos.length > 0 && comboList(results.combos)}
@@ -177,8 +214,15 @@ function Browse({ meal, setMeal, onCombo, onFood, onCatalog, onManual }: { meal:
             {comboList(combos)}
           </section>
           <section>
-            <h3 className="mb-1.5 text-xs font-medium text-muted">常吃食物 · kcal</h3>
-            {foodList(usual)}
+            <h3 className="mb-1.5 text-xs font-medium text-muted">我的食物单 · 可以一样一样加，自由组合</h3>
+            <div className="no-scrollbar -mx-5 mb-2 flex gap-1.5 overflow-x-auto px-5" role="radiogroup" aria-label="食物分类">
+              {(['all', ...FOOD_GROUPS] as const).map((g) => (
+                <button key={g} type="button" role="radio" aria-checked={group === g} onClick={() => setGroup(g)} className={`h-8 shrink-0 rounded-full px-3.5 text-[13px] font-medium ${group === g ? 'bg-accent-gradient text-black' : 'bg-surface-2 text-muted'}`}>
+                  {g === 'all' ? '全部' : g}
+                </button>
+              ))}
+            </div>
+            {usual.length ? foodList(usual) : <p className="py-4 text-center text-sm text-muted">这个分类还没有食物</p>}
           </section>
           <button type="button" onClick={onCatalog} className="flex w-full items-center justify-between rounded-2xl bg-surface-2 px-4 py-3 text-left text-sm active:bg-surface-3">
             <span>
@@ -193,11 +237,26 @@ function Browse({ meal, setMeal, onCombo, onFood, onCatalog, onManual }: { meal:
       <Button block icon={<PenLine size={16} />} onClick={onManual}>
         自己输入（自定义食物）
       </Button>
+
+      {added.length > 0 && (
+        <div className="sticky bottom-0 -mx-5 -mb-4 flex items-center gap-3 border-t border-line bg-surface/95 px-5 py-3 backdrop-blur">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-gradient text-black">
+            <Check size={16} />
+          </span>
+          <span className="min-w-0 flex-1 text-sm">
+            已加入 {added.length} 项 · {fmtNum(added.reduce((a, x) => a + x.kcal, 0))} kcal
+            <span className="block truncate text-xs text-muted">{added.map((a) => shortName(a.name)).join('、')}</span>
+          </span>
+          <Button variant="primary" size="sm" onClick={onFinish}>
+            完成
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
 
-function AmountStep({ food, date, meal, onBack, onDone }: { food: PickableFood; date: string; meal: Meal; onBack: () => void; onDone: () => void }) {
+function AmountStep({ food, date, meal, onBack, onDone }: { food: PickableFood; date: string; meal: Meal; onBack: () => void; onDone: (a: Added) => void }) {
   const toast = useToast();
   const [busy, run] = useSubmit();
   const [text, setText] = useState(String(defaultAmount(food)));
@@ -211,7 +270,7 @@ function AmountStep({ food, date, meal, onBack, onDone }: { food: PickableFood; 
       if (!p) return;
       await addFood({ date, meal, name: food.name, serving: p.serving, ...p.nutrition, savedFoodId: food.id });
       toast(`已加入${MEAL_LABELS[meal]}`);
-      onDone();
+      onDone({ name: food.name, kcal: p.nutrition.calories });
     });
 
   return (

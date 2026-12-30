@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Segmented } from '../../components/ui/Segmented';
 import { FOOD_CATALOG, FOOD_CATEGORIES, type FoodCategory } from '../../data/foodCatalog';
-import type { Nutrition, SavedFood } from '../../types';
+import type { FoodGroup, Nutrition, SavedFood } from '../../types';
 import { fmtNum } from '../../utils/format';
 
 /** Anything that can prefill the food form. `id` is set only for the user's own saved foods. */
@@ -11,8 +11,9 @@ export interface PickableFood extends Nutrition {
   id?: number;
   name: string;
   serving: string;
-  /** Nutrition is per 100 g / ml (built-in items only). */
+  /** Nutrition is per 100 g / ml. */
   unit?: 'g' | 'ml';
+  group?: FoodGroup;
 }
 
 interface Props {

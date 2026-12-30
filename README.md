@@ -24,6 +24,8 @@ A personal health, nutrition, weight and fitness tracker. It is a mobile-first P
 | **Water (v0.4)** | +250 / +500 / +100 ml buttons, undo, daily target, average in Analytics. |
 | **Faster logging (v0.4)** | Copy the previous day's meal; repeat your last workout of a type (with exercises and weights); last time and best weight shown under each exercise; exercise progress chart in Analytics. |
 | **Weight trend (v0.4)** | 7-day average line on the chart, 4-week trend in kg/week and forecast date to reach the target. |
+| **AI photo estimate (v0.7)** | "拍照估算热量" in the add-food screen: the photo is resized on the phone (max 1024 px JPEG) and sent with your own Google Gemini API key to `gemini-3.5-flash-lite` (or 3.6 Flash) via the `generateContent` REST API with a JSON schema. The meal is split into parts (主食 / 蛋白质 / 蔬菜 / 水果 / 饮品 / 油酱 / 其他) with grams and per-100 g nutrition; the app validates the reply, fixes calories that don't match 4/4/9, and lets you edit grams, untick items, save parts to your food list (per 100 g, by category) and optionally save the whole meal as a combo. Saved parts can be reused without another AI call. Prompt: `src/services/aiPrompt.ts`. |
+| **Food list by category (v0.7)** | Your own foods (manual or AI) have a category and can be per serving or per 100 g. The add screen filters by category and stays open so you can build a meal from rice + meat + vegetables. |
 | **Simple layout (v0.6)** | Home shows only today: calories ring, three big buttons (记饮食 / 记运动 / 记体重), water and exercise, today's plan and weight. Each meal has one "添加" button that opens a single add screen: combos, common foods, search, then the amount. Workout page is one "本周" card plus records; the workout form keeps rarely used fields under "更多选项". |
 | **Meal combos (v0.5)** | "套餐" button on each meal: built-in fitness combos (oats + whey + blueberries + soy milk; red rice / noodles with chicken, salmon, shrimp or fish + vegetables) and your own combos saved from any logged meal ("存为套餐"). Adjust grams before adding; each item is saved as its own entry. Per-100 g foods (rice, meat, fish, oats…) are entered by weight. |
 | **Built-in lists** | About 70 common Malaysian hawker foods and basics with calories and macros (sources: SingHealth HealthXchange dietitian tables and USDA; see `src/data/foodCatalog.ts`). About 50 common gym exercises grouped by body part, plus quick picks for popular sports such as badminton, futsal and sepak takraw (`src/data/exerciseCatalog.ts`). |
@@ -133,6 +135,13 @@ Nothing in the code depends on your GitHub username or repository name. The work
 After the first load, the app shell is cached and every tracking feature works offline.
 
 > ⚠️ On iOS the Home Screen app has **its own storage, separate from Safari**. Do your logging in the installed app. To move data between them, or to a new phone, use **Settings → Export JSON** and then **Import JSON**.
+
+## AI key and privacy
+
+- The Gemini API key is typed into **Settings → AI 拍照识别** on the phone and stored only in that browser's `localStorage`. It is not in the code, the repository, the database or exported backups.
+- A photo is sent to Google only when you tap 「开始估算」. The app does not store photos.
+- Google's docs advise against exposing API keys in client apps; here the key is the user's own and never leaves their device except to call Google. Restrict the key to the Gemini API and set a budget in Google AI Studio / Cloud.
+- On Google's free tier, Google may use the content to improve its products; on the paid tier it does not.
 
 ## Backup and restore
 

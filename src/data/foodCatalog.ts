@@ -1,4 +1,4 @@
-import type { Nutrition } from '../types';
+import type { FoodGroup, Nutrition } from '../types';
 
 /**
  * Built-in list of common Malaysian hawker foods and basics.
@@ -28,6 +28,8 @@ export interface CatalogFood extends Nutrition {
   source: 'hx' | 'usda' | 'est' | 'label' | 'cofid';
   /** Nutrition is per 100 of this unit. */
   unit?: 'g' | 'ml';
+  /** Group in the personal food list (fitness staples only). */
+  group?: FoodGroup;
 }
 
 // [name, serving, kcal, protein, fat, carbs, category, source]
@@ -148,5 +150,28 @@ export const FOOD_CATALOG: CatalogFood[] = ROWS.map(([name, serving, calories, p
   source,
   ...(unit ? { unit } : {}),
 }));
+
+const GROUPS: Record<string, FoodGroup> = {
+  '燕麦片（干）Rolled Oats': '主食',
+  '乳清蛋白粉（MMX 等）Whey Protein': '蛋白质',
+  '蓝莓 Blueberries': '水果',
+  'V-Soy 多谷物豆奶（无糖）Multigrain No Sugar': '饮品',
+  '红米（生）Red Rice, raw': '主食',
+  '鸡胸肉（生，去皮）Chicken Breast, raw': '蛋白质',
+  'Youmee 无油炸面（原味）Air-Dried Noodles': '主食',
+  '三文鱼（生，养殖）Salmon, raw': '蛋白质',
+  '虾仁（生）Shrimp, raw': '蛋白质',
+  '鱼片（生，白肉鱼）Fish Fillet, raw': '蛋白质',
+  '西兰花 Broccoli': '蔬菜',
+  '青菜（小白菜 / 菜心）Leafy Greens': '蔬菜',
+  '橄榄油 Olive Oil': '油酱',
+  '白饭 White Rice': '主食',
+  '水煮蛋 Boiled Egg': '蛋白质',
+  '鸡胸肉（熟，去皮）Chicken Breast, cooked': '蛋白质',
+  '香蕉 Banana': '水果',
+  '苹果 Apple': '水果',
+  '全脂牛奶 Full Cream Milk': '饮品',
+};
+for (const f of FOOD_CATALOG) if (GROUPS[f.name]) f.group = GROUPS[f.name];
 
 export const findCatalogFood = (name: string) => FOOD_CATALOG.find((f) => f.name === name);
