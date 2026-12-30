@@ -110,3 +110,20 @@ describe('estimateFoodPhoto (fetch mocked)', () => {
     await expect(estimateFoodPhoto('IMG', '午餐', '')).rejects.toMatchObject({ kind: 'network' });
   });
 });
+
+describe('model choices', () => {
+  it('offers Flash-Lite (default), Helium and Neon with their prices', async () => {
+    const { AI_MODELS, DEFAULT_MODEL } = await import('../src/services/aiService');
+    expect(DEFAULT_MODEL).toBe('gemini-3.5-flash-lite');
+    expect(AI_MODELS.map((m) => m.id)).toEqual(['gemini-3.5-flash-lite', 'gemini-helium', 'gemini-4-neon']);
+    expect(AI_MODELS.find((m) => m.id === 'gemini-4-neon')).toMatchObject({ inPrice: 3, outPrice: 15, free: false });
+  });
+  it('calls the chosen model', async () => {
+    saveAiConfig({ apiKey: 'k', model: 'gemini-4-neon' });
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(reply) }] } }], usageMetadata: { promptTokenCount: 1000, candidatesTokenCount: 1000 } }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const est = await estimateFoodPhoto('IMG', '午餐', '');
+    expect((fetchMock.mock.calls[0] as unknown as [string])[0]).toContain('/models/gemini-4-neon:generateContent');
+    expect(est.usage.costUsd).toBeCloseTo((1000 * 3 + 1000 * 15) / 1e6, 8);
+  });
+});

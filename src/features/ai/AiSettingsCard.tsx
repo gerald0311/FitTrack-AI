@@ -67,14 +67,19 @@ export function AiSettingsCard() {
           {show ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      <p className="mb-1.5 mt-3 text-xs font-medium text-muted">用哪个 AI 模型</p>
+      <div className="space-y-2">
         {AI_MODELS.map((m) => (
-          <button key={m.id} type="button" aria-pressed={model === m.id} onClick={() => setModel(m.id)} className={`rounded-2xl border px-3 py-2 text-left ${model === m.id ? 'border-accent/50 bg-accent/10' : 'border-line bg-surface-2'}`}>
-            <span className={`block text-sm font-medium ${model === m.id ? 'text-accent' : ''}`}>{m.label}</span>
-            <span className="block text-[11px] text-muted">{m.hint}</span>
+          <button key={m.id} type="button" aria-pressed={model === m.id} onClick={() => setModel(m.id)} className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 text-left ${model === m.id ? 'border-accent/50 bg-accent/10' : 'border-line bg-surface-2'}`}>
+            <span className="min-w-0">
+              <span className={`block text-sm font-medium ${model === m.id ? 'text-accent' : ''}`}>{m.label}</span>
+              <span className="block text-[11px] text-muted">{m.hint}</span>
+            </span>
+            <span className="shrink-0 text-[11px] text-muted">{m.perPhoto}</span>
           </button>
         ))}
       </div>
+      <p className="mt-1.5 text-[11px] text-muted">换了模型要按「测试并保存」才会生效。</p>
       {status && <p className={`mt-3 rounded-xl px-3 py-2 text-xs ${status.ok ? 'bg-accent/10 text-accent' : 'bg-rose-500/10 text-rose-200'}`}>{status.text}</p>}
       <div className="mt-3 grid grid-cols-[1fr_auto] gap-2">
         <Button variant="primary" onClick={save} loading={busy} disabled={!key.trim()}>
@@ -88,7 +93,8 @@ export function AiSettingsCard() {
       </div>
       <ul className="mt-3 space-y-1 text-[11px] leading-relaxed text-muted">
         <li>• Key 只存在这部手机里，不会放进备份文件，也不会上传到别的地方。</li>
-        <li>• 只有按「开始估算」时，照片才会发送给 Google。每张大约 US$0.002（3.5 Flash-Lite），Google 也有免费额度。</li>
+        <li>• 只有按「开始估算」时，照片才会发送给 Google，费用按上面选的模型计算。</li>
+        <li>• 想准一点：拍照时在「补充说明」写上大概克数（例如 鸡胸 150g），比换贵的模型更有用。</li>
         <li>• 建议在 Google 里把这个 key 设成「只能用 Gemini API」，并设一个每月预算上限。</li>
         <li>• 用免费额度时，Google 可能会用你的照片改进他们的产品；付费额度不会。</li>
       </ul>

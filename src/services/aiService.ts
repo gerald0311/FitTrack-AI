@@ -12,9 +12,11 @@ const MODEL_STORAGE = 'fittrack.ai.model';
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 export const AI_MODELS = [
-  // USD per 1M tokens (standard paid tier) from Google's pricing page, 2026-12; there is also a free tier.
-  { id: 'gemini-3.5-flash-lite', label: '3.5 Flash-Lite', hint: '推荐：最快、最便宜', inPrice: 0.3, outPrice: 2.5 },
-  { id: 'gemini-3.6-flash', label: '3.6 Flash', hint: '更准一点，贵约 5 倍', inPrice: 1.5, outPrice: 7.5 },
+  // USD per 1M tokens (standard paid tier), from Google's pricing page, 2026-12.
+  // "perPhoto" is a rough cost for one photo (~1.6k input tokens, ~0.5–2k output incl. thinking).
+  { id: 'gemini-3.5-flash-lite', label: '3.5 Flash-Lite', hint: '最便宜、最快 · 有免费额度', perPhoto: '约 US$0.002 / 张', inPrice: 0.3, outPrice: 2.5, free: true },
+  { id: 'gemini-helium', label: 'Gemini Helium', hint: '新一代，更准 · 有免费额度', perPhoto: '约 US$0.01–0.02 / 张', inPrice: 1.5, outPrice: 7.5, free: true },
+  { id: 'gemini-4-neon', label: 'Gemini Neon', hint: '最准（前沿级）· 没有免费额度，要开付费', perPhoto: '约 US$0.02–0.04 / 张', inPrice: 3, outPrice: 15, free: false },
 ] as const;
 export const DEFAULT_MODEL = AI_MODELS[0].id;
 
@@ -93,8 +95,8 @@ function errorFrom(status: number, body: GeminiReply): AiError {
   const msg = body.error?.message ?? '';
   const reason = body.error?.details?.map((d) => d.reason).join(',') ?? '';
   if (status === 400 && /API_KEY_INVALID|API key not valid/i.test(reason + msg)) return new AiError('key', 'API key 无效。请到设置里检查是否复制完整。');
-  if (status === 401 || status === 403) return new AiError('key', `Google 拒绝了这个 API key：${msg || status}。新 key 可能要等一分钟才生效；也请确认 key 已限制为只能用 Gemini API。`);
-  if (status === 429) return new AiError('quota', '用量超过限制（免费额度用完或太频繁）。请稍等一下再试，或在 Google AI Studio 查看额度。');
+  if (status === 401 || status === 403) return new AiError('key', `Google 拒绝了这个 API key：${msg || status}。新 key 可能要等一分钟才生效；也请确认 key 已限制为只能用 Gemini API。如果选的是 Gemini Neon，需要先在 Google 开启付费。`);
+  if (status === 429) return new AiError('quota', '用量超过限制（免费额度用完或太频繁）。请稍等一下再试，或在 Google AI Studio 查看额度。Gemini Neon 没有免费额度，需要在 Google 开启付费才能用。');
   if (status >= 500) return new AiError('server', 'Google 的服务暂时忙，请稍后再试。');
   return new AiError('other', `请求失败（${status}）：${msg || '未知错误'}`);
 }
